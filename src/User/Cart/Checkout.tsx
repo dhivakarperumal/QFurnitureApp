@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -1304,11 +1306,15 @@ export default function Checkout({
         transparent
         statusBarTranslucent
       >
-        <View className="flex-1 justify-end bg-black/40">
-          <View
-            className="max-h-[90%] rounded-t-[24px] bg-[#FCFAF7] px-5 pt-4"
-            style={{ paddingBottom: Math.max(insets.bottom, 16) }}
-          >
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          className="flex-1"
+        >
+          <View className="flex-1 justify-end bg-black/40">
+            <View
+              className="max-h-[90%] rounded-t-[24px] bg-[#FCFAF7] px-5 pt-4"
+              style={{ paddingBottom: Math.max(insets.bottom, 16) }}
+            >
             <View className="mb-3 flex-row items-center justify-between">
               <View>
                 <Text className="text-[16px] font-black text-[#351D0E]">
@@ -1444,8 +1450,9 @@ export default function Checkout({
                 {savingAddress ? 'Saving…' : 'Save address'}
               </Text>
             </Pressable>
+            </View>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );
