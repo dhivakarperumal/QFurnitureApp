@@ -1,6 +1,13 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   ActivityIndicator,
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -10,6 +17,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import type { ScrollViewInstance } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -153,12 +161,14 @@ function CheckoutInput({
   onChangeText,
   keyboardType,
   placeholder,
+  onFocus,
 }: {
   label: string;
   value: string;
   onChangeText: (value: string) => void;
   keyboardType?: 'default' | 'phone-pad' | 'numeric' | 'email-address';
   placeholder?: string;
+  onFocus?: (target: number) => void;
 }) {
   return (
     <View className="mb-3">
@@ -168,6 +178,7 @@ function CheckoutInput({
         onChangeText={onChangeText}
         keyboardType={keyboardType}
         placeholder={placeholder}
+        onFocus={event => onFocus?.(event.nativeEvent.target)}
         placeholderTextColor="#C0A99A"
         className="h-[44px] rounded-[11px] border border-[#E7DCCF] bg-white px-3 text-[13px] text-[#351D0E]"
       />
@@ -237,11 +248,63 @@ export default function Checkout({
   const [couponError, setCouponError] = useState('');
   const [savingAddress, setSavingAddress] = useState(false);
   const [addressModalOpen, setAddressModalOpen] = useState(false);
+  const [addressKeyboardHeight, setAddressKeyboardHeight] = useState(0);
   const [addressDraft, setAddressDraft] = useState<AddressDraft>(emptyAddress);
   const [addressFormError, setAddressFormError] = useState('');
   const [fetchingAddressLocation, setFetchingAddressLocation] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
+  const addressFormScrollRef = useRef<ScrollViewInstance | null>(null);
+  const focusedAddressInput = useRef<number | null>(null);
+  const addressScrollContentStyle = useMemo(
+    () => ({
+      paddingBottom: addressKeyboardHeight
+        ? addressKeyboardHeight + 16
+        : 16,
+    }),
+    [addressKeyboardHeight],
+  );
+
+  const scrollAddressInputIntoView = useCallback((target: number) => {
+    focusedAddressInput.current = target;
+    requestAnimationFrame(() =>
+      addressFormScrollRef.current?.scrollResponderScrollNativeHandleToKeyboard(
+        target,
+        120,
+        true,
+      ),
+    );
+  }, []);
+
+  useEffect(() => {
+    if (!addressModalOpen) {
+      setAddressKeyboardHeight(0);
+      focusedAddressInput.current = null;
+      return;
+    }
+
+    const keyboardDidShow = Keyboard.addListener('keyboardDidShow', event => {
+      setAddressKeyboardHeight(event.endCoordinates.height);
+      const target = focusedAddressInput.current;
+      if (target !== null) {
+        requestAnimationFrame(() =>
+          addressFormScrollRef.current?.scrollResponderScrollNativeHandleToKeyboard(
+            target,
+            120,
+            true,
+          ),
+        );
+      }
+    });
+    const keyboardDidHide = Keyboard.addListener('keyboardDidHide', () => {
+      setAddressKeyboardHeight(0);
+    });
+
+    return () => {
+      keyboardDidShow.remove();
+      keyboardDidHide.remove();
+    };
+  }, [addressModalOpen]);
 
   useEffect(() => {
     let active = true;
@@ -1333,8 +1396,10 @@ export default function Checkout({
               </Pressable>
             </View>
             <ScrollView
+              ref={addressFormScrollRef}
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
+              contentContainerStyle={addressScrollContentStyle}
             >
               <Pressable
                 accessibilityRole="button"
@@ -1360,6 +1425,7 @@ export default function Checkout({
                     value={addressDraft.label}
                     onChangeText={value => updateAddressDraft({ label: value })}
                     placeholder="Home"
+                    onFocus={scrollAddressInputIntoView}
                   />
                 </View>
                 <View className="flex-1">
@@ -1370,6 +1436,7 @@ export default function Checkout({
                       updateAddressDraft({ customer_name: value })
                     }
                     placeholder="Recipient name"
+                    onFocus={scrollAddressInputIntoView}
                   />
                 </View>
               </View>
@@ -1381,6 +1448,7 @@ export default function Checkout({
                 }
                 keyboardType="phone-pad"
                 placeholder="Mobile number"
+                onFocus={scrollAddressInputIntoView}
               />
               <CheckoutInput
                 label="Street address"
@@ -1389,6 +1457,7 @@ export default function Checkout({
                   updateAddressDraft({ street_address: value })
                 }
                 placeholder="Door no, street, area"
+                onFocus={scrollAddressInputIntoView}
               />
               <View className="flex-row gap-3">
                 <View className="flex-1">
@@ -1396,6 +1465,7 @@ export default function Checkout({
                     label="City"
                     value={addressDraft.city}
                     onChangeText={value => updateAddressDraft({ city: value })}
+                    onFocus={scrollAddressInputIntoView}
                   />
                 </View>
                 <View className="flex-1">
@@ -1403,6 +1473,7 @@ export default function Checkout({
                     label="State"
                     value={addressDraft.state}
                     onChangeText={value => updateAddressDraft({ state: value })}
+                    onFocus={scrollAddressInputIntoView}
                   />
                 </View>
               </View>
@@ -1414,6 +1485,7 @@ export default function Checkout({
                     onChangeText={value =>
                       updateAddressDraft({ district: value })
                     }
+                    onFocus={scrollAddressInputIntoView}
                   />
                 </View>
                 <View className="flex-1">
@@ -1425,6 +1497,7 @@ export default function Checkout({
                     }
                     keyboardType="numeric"
                     placeholder="6-digit PIN"
+                    onFocus={scrollAddressInputIntoView}
                   />
                 </View>
               </View>
