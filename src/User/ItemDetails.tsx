@@ -259,7 +259,7 @@ export default function ItemDetails({
     mrp > price ? Math.round(((mrp - price) / mrp) * 100) : 0;
   const rating = Number(item?.rating) || 0;
   const productStock =
-    Number(item?.total_stock ?? item?.available_stock ?? item?.stock) || 0;
+    Number(item?.available_stock ?? item?.total_stock ?? item?.stock) || 0;
   const stock = activeVariant
     ? getVariantStock(activeVariant, effectiveSize, productStock)
     : productStock;
