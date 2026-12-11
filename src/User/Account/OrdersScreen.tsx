@@ -438,8 +438,13 @@ export default function OrdersScreen({ onBack: _onBack }: OrdersScreenProps) {
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        className="h-[64px] shrink-0 border-b border-[#F0E7DE] bg-white"
-        contentContainerClassName="h-full items-center gap-2 px-4"
+        className="border-b border-[#F0E7DE] bg-white"
+        style={{ height: 48, flexGrow: 0, flexShrink: 0 }}
+        contentContainerStyle={{
+          alignItems: 'center',
+          gap: 8,
+          paddingHorizontal: 16,
+        }}
       >
         {ORDER_FILTERS.map(({ label, icon: Icon }) => {
           const active = filter === label;
@@ -447,7 +452,7 @@ export default function OrdersScreen({ onBack: _onBack }: OrdersScreenProps) {
             <Pressable
               key={label}
               onPress={() => setFilter(label)}
-              className={`h-[40px] flex-row items-center rounded-full px-3 ${
+              className={`h-[36px] flex-row items-center rounded-full px-3 ${
                 active ? 'bg-[#F97316]' : 'bg-[#F4EDE6]'
               }`}
             >
