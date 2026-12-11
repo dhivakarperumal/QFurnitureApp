@@ -27,6 +27,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import api, { API_BASE_URL } from '../../api';
 import { useAdminAlert } from '../Navigation/AdminAlert';
 import TopHeader from '../Navigation/TopHeader';
+import {
+  INDIAN_STATES,
+  INDIAN_UNION_TERRITORIES,
+} from '../../User/Account/indianStates';
 
 type ProductVariant = {
   color?: string;
@@ -355,9 +359,9 @@ export default function CreateBill({
     null,
   );
   const [selectedSize, setSelectedSize] = useState('');
-  const [choiceModal, setChoiceModal] = useState<'payment' | 'status' | null>(
-    null,
-  );
+  const [choiceModal, setChoiceModal] = useState<
+    'payment' | 'status' | 'state' | null
+  >(null);
   const [summaryVisible, setSummaryVisible] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -1303,11 +1307,10 @@ export default function CreateBill({
               />
               <View className="flex-row">
                 <View className="mr-2 flex-1">
-                  <BillInput
+                  <BillSelect
                     label="State *"
                     value={form.state}
-                    onChangeText={state => updateForm('state', state)}
-                    placeholder="State"
+                    onPress={() => setChoiceModal('state')}
                   />
                 </View>
                 <View className="flex-1">
@@ -1684,14 +1687,32 @@ export default function CreateBill({
 
       <ChoiceModal
         visible={choiceModal !== null}
-        title={choiceModal === 'payment' ? 'Payment type' : 'Order status'}
-        options={
-          choiceModal === 'payment' ? ['Cash', 'UPI', 'Card'] : orderStatuses
+        title={
+          choiceModal === 'payment'
+            ? 'Payment type'
+            : choiceModal === 'state'
+            ? 'Select state / territory'
+            : 'Order status'
         }
-        selected={choiceModal === 'payment' ? form.payment_method : form.status}
+        options={
+          choiceModal === 'payment'
+            ? ['Cash', 'UPI', 'Card']
+            : choiceModal === 'state'
+            ? [...INDIAN_STATES, ...INDIAN_UNION_TERRITORIES]
+            : orderStatuses
+        }
+        selected={
+          choiceModal === 'payment'
+            ? form.payment_method
+            : choiceModal === 'state'
+            ? form.state
+            : form.status
+        }
         onSelect={value => {
           if (choiceModal === 'payment') {
             updateForm('payment_method', value as BillForm['payment_method']);
+          } else if (choiceModal === 'state') {
+            updateForm('state', value);
           } else {
             updateForm('status', value as BillForm['status']);
           }
@@ -2082,35 +2103,37 @@ function ChoiceModal({
       >
         <Pressable
           onPress={event => event.stopPropagation()}
-          className="rounded-[16px] bg-white p-4"
+          className="max-h-[80%] rounded-[16px] bg-white p-4"
         >
           <Text className="mb-3 text-[13px] font-black text-[#17191C]">
             {title}
           </Text>
-          {options.map(option => {
-            const label =
-              option === 'percentage'
-                ? 'Percentage'
-                : option === 'fixed'
-                ? 'Fixed amount'
-                : option;
-            return (
-              <Pressable
-                key={option}
-                accessibilityRole="button"
-                accessibilityState={{ selected: selected === option }}
-                onPress={() => onSelect(option)}
-                className="flex-row items-center justify-between border-t border-[#F1F5F9] py-3"
-              >
-                <Text className="text-[10px] font-semibold text-[#475569]">
-                  {label}
-                </Text>
-                {selected === option ? (
-                  <Check size={15} color="#9A3412" />
-                ) : null}
-              </Pressable>
-            );
-          })}
+          <ScrollView className="shrink" showsVerticalScrollIndicator={false}>
+            {options.map(option => {
+              const label =
+                option === 'percentage'
+                  ? 'Percentage'
+                  : option === 'fixed'
+                  ? 'Fixed amount'
+                  : option;
+              return (
+                <Pressable
+                  key={option}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: selected === option }}
+                  onPress={() => onSelect(option)}
+                  className="flex-row items-center justify-between border-t border-[#F1F5F9] py-3"
+                >
+                  <Text className="text-[10px] font-semibold text-[#475569]">
+                    {label}
+                  </Text>
+                  {selected === option ? (
+                    <Check size={15} color="#9A3412" />
+                  ) : null}
+                </Pressable>
+              );
+            })}
+          </ScrollView>
         </Pressable>
       </Pressable>
     </Modal>
