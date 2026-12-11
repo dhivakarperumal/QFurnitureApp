@@ -47,6 +47,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function isDeliveryArea(
+  value: unknown,
+): value is DeliverySettings['delivery_area'] {
+  return value === 'Local' || value === 'City' || value === 'Custom radius';
+}
+
 export function parseGstSettings(data: unknown): GstSettings {
   if (!isRecord(data)) {
     throw new Error('The GST settings response was invalid.');
@@ -55,13 +61,9 @@ export function parseGstSettings(data: unknown): GstSettings {
   const settings = isRecord(data.settings) ? data.settings : data;
   const enabledValue = settings.gst_enabled;
   const gstEnabled =
-    enabledValue === true ||
-    enabledValue === 1 ||
-    enabledValue === 'true';
+    enabledValue === true || enabledValue === 1 || enabledValue === 'true';
   const gstDisabled =
-    enabledValue === false ||
-    enabledValue === 0 ||
-    enabledValue === 'false';
+    enabledValue === false || enabledValue === 0 || enabledValue === 'false';
   const rateValue = settings.gst_rate;
   const rate =
     typeof rateValue === 'number' || typeof rateValue === 'string'
@@ -131,9 +133,7 @@ export function calculateCheckoutQuote(
     subtotal,
     gst_rate: gstRate,
     gst_amount: gstAmount,
-    total_amount: roundCurrency(
-      taxInclusive ? subtotal : subtotal + gstAmount,
-    ),
+    total_amount: roundCurrency(taxInclusive ? subtotal : subtotal + gstAmount),
   };
 }
 
@@ -150,7 +150,7 @@ export function parseDeliverySettings(data: unknown): DeliverySettings {
     data.express_charge,
   ];
   const parsedFields = numericFields.map(value =>
-    typeof value === 'number' || typeof value === 'string'
+    typeof value === 'number' || (typeof value === 'string' && value.trim())
       ? amount(value)
       : null,
   );
@@ -163,39 +163,57 @@ export function parseDeliverySettings(data: unknown): DeliverySettings {
     data.store_latitude == null
       ? null
       : typeof data.store_latitude === 'number' ||
-          typeof data.store_latitude === 'string'
-        ? amount(data.store_latitude)
-        : null;
+        (typeof data.store_latitude === 'string' && data.store_latitude.trim())
+      ? amount(data.store_latitude)
+      : null;
   const storeLongitude =
     data.store_longitude == null
       ? null
       : typeof data.store_longitude === 'number' ||
-          typeof data.store_longitude === 'string'
-        ? amount(data.store_longitude)
-        : null;
+        (typeof data.store_longitude === 'string' &&
+          data.store_longitude.trim())
+      ? amount(data.store_longitude)
+      : null;
+  const [
+    baseDeliveryCharge,
+    freeDeliveryMinimum,
+    perKmCharge,
+    maxDeliveryDistance,
+    expressCharge,
+  ] = parsedFields;
 
   if (
     parsedFields.some(value => value === null || value < 0) ||
     typeof data.express_delivery !== 'boolean' ||
-    !['Local', 'City', 'Custom radius'].includes(String(deliveryArea)) ||
+    !isDeliveryArea(deliveryArea) ||
     !estimatedDelivery ||
-    ((storeLatitude == null) !== (storeLongitude == null)) ||
-    (storeLatitude != null &&
-      (storeLatitude < -90 || storeLatitude > 90)) ||
-    (storeLongitude != null &&
-      (storeLongitude < -180 || storeLongitude > 180))
+    (data.store_latitude != null && storeLatitude == null) ||
+    (data.store_longitude != null && storeLongitude == null) ||
+    (storeLatitude == null) !== (storeLongitude == null) ||
+    (storeLatitude != null && (storeLatitude < -90 || storeLatitude > 90)) ||
+    (storeLongitude != null && (storeLongitude < -180 || storeLongitude > 180))
+  ) {
+    throw new Error('The delivery settings response was invalid.');
+  }
+
+  if (
+    baseDeliveryCharge === null ||
+    freeDeliveryMinimum === null ||
+    perKmCharge === null ||
+    maxDeliveryDistance === null ||
+    expressCharge === null
   ) {
     throw new Error('The delivery settings response was invalid.');
   }
 
   return {
-    base_delivery_charge: parsedFields[0]!,
-    free_delivery_minimum: parsedFields[1]!,
-    per_km_charge: parsedFields[2]!,
-    max_delivery_distance: parsedFields[3]!,
+    base_delivery_charge: baseDeliveryCharge,
+    free_delivery_minimum: freeDeliveryMinimum,
+    per_km_charge: perKmCharge,
+    max_delivery_distance: maxDeliveryDistance,
     express_delivery: data.express_delivery,
-    express_charge: parsedFields[4]!,
-    delivery_area: deliveryArea as DeliverySettings['delivery_area'],
+    express_charge: expressCharge,
+    delivery_area: deliveryArea,
     estimated_delivery: estimatedDelivery,
     store_latitude: storeLatitude,
     store_longitude: storeLongitude,
@@ -208,7 +226,7 @@ export function calculateDistanceInKilometres(
   latitude: number,
   longitude: number,
 ) {
-  const radians = (degrees: number) => degrees * Math.PI / 180;
+  const radians = (degrees: number) => (degrees * Math.PI) / 180;
   const latitudeDelta = radians(latitude - originLatitude);
   const longitudeDelta = radians(longitude - originLongitude);
   const a =
@@ -216,8 +234,7 @@ export function calculateDistanceInKilometres(
     Math.cos(radians(originLatitude)) *
       Math.cos(radians(latitude)) *
       Math.sin(longitudeDelta / 2) ** 2;
-  const distance =
-    6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  const distance = 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   return roundCurrency(distance);
 }
 
