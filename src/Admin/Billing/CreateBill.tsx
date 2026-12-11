@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Image,
   KeyboardAvoidingView,
   Modal,
@@ -26,6 +25,7 @@ import {
 } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import api, { API_BASE_URL } from '../../api';
+import { useAdminAlert } from '../Navigation/AdminAlert';
 import TopHeader from '../Navigation/TopHeader';
 
 type ProductVariant = {
@@ -325,6 +325,7 @@ export default function CreateBill({
   onOrderCreated,
 }: CreateBillProps) {
   const insets = useSafeAreaInsets();
+  const showAdminAlert = useAdminAlert();
   const [step, setStep] = useState<1 | 2>(1);
   const [catalogType, setCatalogType] = useState<'product' | 'combo'>(
     'product',
@@ -573,14 +574,14 @@ export default function CreateBill({
 
   const confirmAddProduct = () => {
     if (!variantProduct || !selectedVariant || !selectedSize) {
-      Alert.alert(
+      showAdminAlert(
         'Select options',
         'Choose a color and size for this product.',
       );
       return;
     }
     if (selectedSizeStock <= 0) {
-      Alert.alert('Out of stock', 'This size is currently out of stock.');
+      showAdminAlert('Out of stock', 'This size is currently out of stock.');
       return;
     }
     const colorName =
@@ -597,7 +598,10 @@ export default function CreateBill({
       const existing = current.find(line => line.key === key);
       if (existing) {
         if (existing.quantity >= selectedSizeStock) {
-          Alert.alert('Stock limit', 'There is no more stock for this option.');
+          showAdminAlert(
+            'Stock limit',
+            'There is no more stock for this option.',
+          );
           return current;
         }
         return current.map(line =>
@@ -647,7 +651,10 @@ export default function CreateBill({
       const existing = current.find(line => line.key === key);
       if (existing) {
         if (existing.quantity >= getStock(combo)) {
-          Alert.alert('Stock limit', 'There is no more stock for this combo.');
+          showAdminAlert(
+            'Stock limit',
+            'There is no more stock for this combo.',
+          );
           return current;
         }
         return current.map(line =>
@@ -686,7 +693,7 @@ export default function CreateBill({
           const nextQuantity = line.quantity + delta;
           if (nextQuantity <= 0) return null;
           if (nextQuantity > line.stockLimit) {
-            Alert.alert(
+            showAdminAlert(
               'Stock limit',
               'Quantity cannot exceed available stock.',
             );
@@ -722,18 +729,18 @@ export default function CreateBill({
 
   const submitOrder = async () => {
     if (!gstSettings) {
-      Alert.alert(
+      showAdminAlert(
         'GST settings',
         gstError || 'GST settings are still loading.',
       );
       return;
     }
     if (!cart.length) {
-      Alert.alert('Cart is empty', 'Add at least one product or combo.');
+      showAdminAlert('Cart is empty', 'Add at least one product or combo.');
       return;
     }
     if (pricingError) {
-      Alert.alert('Check discount', pricingError);
+      showAdminAlert('Check discount', pricingError);
       return;
     }
     const requiredFields = [
@@ -745,7 +752,7 @@ export default function CreateBill({
       form.zip_code.trim(),
     ];
     if (requiredFields.some(value => !value)) {
-      Alert.alert(
+      showAdminAlert(
         'Required information',
         'Enter customer name, phone, street, city, state, and ZIP code.',
       );
@@ -780,7 +787,7 @@ export default function CreateBill({
         created_at: new Date().toISOString().slice(0, 16),
       });
       const orderId = response.data?.order_id ?? response.data?.id;
-      Alert.alert(
+      showAdminAlert(
         'Bill created',
         orderId
           ? `Shop order ${orderId} was created successfully.`
@@ -810,7 +817,7 @@ export default function CreateBill({
       );
     } catch (error: unknown) {
       if (__DEV__) console.warn('[CreateBill] Could not create order:', error);
-      Alert.alert(
+      showAdminAlert(
         'Create order failed',
         apiError(error, 'Could not create this shop order.'),
       );
