@@ -1,4 +1,9 @@
-import { isCustomerCatalogItem, isOutOfStock, sortInStockFirst } from './utils';
+import {
+  getAvailableVariantSelection,
+  isCustomerCatalogItem,
+  isOutOfStock,
+  sortInStockFirst,
+} from './utils';
 import type { StoreProduct } from './types';
 
 const product = (id: string, stock: number): StoreProduct => ({
@@ -23,6 +28,35 @@ describe('customer catalog stock ordering', () => {
     expect(isOutOfStock({ status: 'Out of Stock', available_stock: 3 })).toBe(
       true,
     );
+  });
+
+  it('selects an in-stock variant and size when the default variant is sold out', () => {
+    const item: StoreProduct = {
+      id: 'chair',
+      name: 'Chair',
+      status: 'Out of Stock',
+      total_stock: 0,
+      variants: [
+        {
+          colorName: 'Walnut',
+          selectedSizes: ['Small', 'Large'],
+          sizesStock: { Small: 0, Large: 0 },
+        },
+        {
+          colorName: 'Oak',
+          selectedSizes: ['Small', 'Large'],
+          sizesStock: { Small: 0, Large: 4 },
+        },
+      ],
+    };
+
+    expect(getAvailableVariantSelection(item)).toMatchObject({
+      index: 1,
+      size: 'Large',
+      stock: 4,
+      variant: { colorName: 'Oak' },
+    });
+    expect(isOutOfStock(item)).toBe(false);
   });
 
   it('keeps active and out-of-stock items in customer catalogs but excludes inactive items', () => {

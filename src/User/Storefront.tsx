@@ -35,6 +35,7 @@ import type {
   StoreTab,
 } from './types';
 import {
+  getAvailableVariantSelection,
   isCustomerCatalogItem,
   productCategory,
   sortInStockFirst,
@@ -745,7 +746,11 @@ export default function Storefront({
         }
         name = name || product.name;
         const variants = Array.isArray(product.variants) ? product.variants : [];
-        const variant = variants[0];
+        const availableVariant = getAvailableVariantSelection(product);
+        if (variants.length && !availableVariant) {
+          throw new Error('This product is currently out of stock.');
+        }
+        const variant = availableVariant?.variant ?? variants[0];
         const variantColor =
           cartOptions.variantColor ||
           variant?.colorName ||
@@ -754,6 +759,7 @@ export default function Storefront({
           'Default';
         const variantSize =
           cartOptions.variantSize ??
+          availableVariant?.size ??
           variant?.size ??
           variant?.selectedSizes?.[0] ??
           (variants.length ? 'Free Size' : '');

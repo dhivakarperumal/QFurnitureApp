@@ -31,6 +31,9 @@ import ProductCard from './ProductCard';
 import ReviewForm from './ReviewForm';
 import {
   formatPrice,
+  getAvailableVariantSelection,
+  getVariantSizes,
+  getVariantStock,
   mediaUrl,
   parseImages,
   productCategory,
@@ -152,6 +155,16 @@ export default function ItemDetails({
   }, [itemId, itemType]);
 
   useEffect(() => {
+    if (itemType !== 'product' || !item) return;
+    const availableVariant = getAvailableVariantSelection(item);
+    if (!availableVariant) return;
+
+    setActiveVariantIndex(availableVariant.index);
+    setSelectedSize(availableVariant.size);
+    setQuantity(1);
+  }, [item, itemType]);
+
+  useEffect(() => {
     let active = true;
 
     const loadItem = async () => {
@@ -229,11 +242,7 @@ export default function ItemDetails({
 
   const variants = item?.variants ?? [];
   const activeVariant = variants[activeVariantIndex] ?? null;
-  const variantSizes = Array.isArray(activeVariant?.selectedSizes)
-    ? activeVariant.selectedSizes
-    : activeVariant?.size
-      ? [activeVariant.size]
-      : [];
+  const variantSizes = activeVariant ? getVariantSizes(activeVariant) : [];
   const effectiveSize = selectedSize || variantSizes[0] || '';
   const gallery = item ? getGallery(item, activeVariant) : [];
   const price = item
@@ -249,18 +258,11 @@ export default function ItemDetails({
   const discount =
     mrp > price ? Math.round(((mrp - price) / mrp) * 100) : 0;
   const rating = Number(item?.rating) || 0;
-  const totalStock =
+  const productStock =
     Number(item?.total_stock ?? item?.available_stock ?? item?.stock) || 0;
-  const sizeStockAvailable =
-    Boolean(effectiveSize) &&
-    activeVariant?.sizesStock != null &&
-    Object.prototype.hasOwnProperty.call(activeVariant.sizesStock, effectiveSize);
-  const variantStock = sizeStockAvailable
-    ? Number(activeVariant?.sizesStock?.[effectiveSize]) || 0
-    : activeVariant?.stock != null
-      ? Number(activeVariant.stock) || 0
-      : totalStock;
-  const stock = totalStock > 0 ? Math.min(totalStock, variantStock) : 0;
+  const stock = activeVariant
+    ? getVariantStock(activeVariant, effectiveSize, productStock)
+    : productStock;
   const specifications = item?.specifications;
   const specificationEntries =
     specifications && typeof specifications === 'object' && !Array.isArray(specifications)
@@ -477,7 +479,12 @@ export default function ItemDetails({
                       onPress={() => {
                         setActiveVariantIndex(index);
                         setActiveImageIndex(0);
-                        setSelectedSize('');
+                        setSelectedSize(
+                          item
+                            ? getAvailableVariantSelection(item, index)?.size ??
+                                ''
+                            : '',
+                        );
                         setQuantity(1);
                       }}
                       className={`mb-2 mr-2 rounded-full border px-4 py-2 ${
