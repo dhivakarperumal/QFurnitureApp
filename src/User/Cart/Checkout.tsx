@@ -239,6 +239,8 @@ export default function Checkout({
   const [deliverySettingsLoadKey, setDeliverySettingsLoadKey] = useState(0);
   const [deliveryCoordinates, setDeliveryCoordinates] =
     useState<DeliveryCoordinates | null>(null);
+  const [deliveryLocationIsApproximate, setDeliveryLocationIsApproximate] =
+    useState(false);
   const [expressDelivery, setExpressDelivery] = useState(false);
   const [couponInput, setCouponInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(
@@ -429,6 +431,7 @@ export default function Checkout({
       'zip_code' in patch
     ) {
       setDeliveryCoordinates(null);
+      setDeliveryLocationIsApproximate(false);
     }
   };
 
@@ -603,6 +606,7 @@ export default function Checkout({
         latitude: location.latitude,
         longitude: location.longitude,
       });
+      setDeliveryLocationIsApproximate(false);
     } catch (error) {
       const message = locationErrorMessage(error);
       setAddressFormError(message);
@@ -677,38 +681,56 @@ export default function Checkout({
       ]
         .filter(Boolean)
         .join(', ');
-      const response = await fetch(
+      const readCoordinates = (results: unknown): DeliveryCoordinates | null => {
+        const firstResult = Array.isArray(results) ? results[0] : null;
+        if (typeof firstResult !== 'object' || firstResult === null) return null;
+        const result = firstResult as Record<string, unknown>;
+        const latitude = Number(result.lat);
+        const longitude = Number(result.lon);
+        if (
+          !Number.isFinite(latitude) ||
+          latitude < -90 ||
+          latitude > 90 ||
+          !Number.isFinite(longitude) ||
+          longitude < -180 ||
+          longitude > 180
+        ) {
+          return null;
+        }
+        return { latitude, longitude };
+      };
+      const lookup = async (url: string) => {
+        const response = await fetch(url, {
+          headers: { 'Accept-Language': 'en' },
+        });
+        if (!response.ok) {
+          throw new Error(
+            'Address lookup failed. Please check the address and try again.',
+          );
+        }
+        return readCoordinates(await response.json());
+      };
+      const exactCoordinates = await lookup(
         `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=1&q=${encodeURIComponent(query)}`,
-        { headers: { 'Accept-Language': 'en' } },
       );
-      if (!response.ok) {
+      let coordinates = exactCoordinates;
+      let approximate = false;
+      if (!coordinates) {
+        await new Promise(resolve => setTimeout(resolve, 1100));
+        coordinates = await lookup(
+          `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=1&postalcode=${encodeURIComponent(address.zip_code.trim())}&city=${encodeURIComponent(address.city.trim())}&state=${encodeURIComponent(address.state.trim())}&country=${encodeURIComponent(address.country.trim())}`,
+        );
+        approximate = Boolean(coordinates);
+      }
+
+      if (!coordinates) {
         throw new Error(
-          'Address lookup failed. Please check the address and try again.',
+          'Could not locate that street address or PIN code. Check the address or use your current location.',
         );
       }
 
-      const results: unknown = await response.json();
-      const firstResult = Array.isArray(results) ? results[0] : null;
-      const result =
-        typeof firstResult === 'object' && firstResult !== null
-          ? (firstResult as Record<string, unknown>)
-          : null;
-      const latitude = Number(result?.lat);
-      const longitude = Number(result?.lon);
-      if (
-        !Number.isFinite(latitude) ||
-        latitude < -90 ||
-        latitude > 90 ||
-        !Number.isFinite(longitude) ||
-        longitude < -180 ||
-        longitude > 180
-      ) {
-        throw new Error(
-          'Could not locate that address. Check the details or use your current location.',
-        );
-      }
-
-      setDeliveryCoordinates({ latitude, longitude });
+      setDeliveryCoordinates(coordinates);
+      setDeliveryLocationIsApproximate(approximate);
     } catch (error) {
       setDeliveryCalculationError(
         error instanceof Error
@@ -1059,6 +1081,7 @@ export default function Checkout({
                 setAddressFormError('');
                 setAddressDraft(emptyAddress);
                 setDeliveryCoordinates(null);
+                setDeliveryLocationIsApproximate(false);
                 setAddressModalOpen(true);
               }}
               className="rounded-full bg-[#FFF0E1] px-3 py-2"
@@ -1094,6 +1117,7 @@ export default function Checkout({
                       setSelectedAddressId(address.id);
                       if (address.id !== selectedAddressId) {
                         setDeliveryCoordinates(null);
+                        setDeliveryLocationIsApproximate(false);
                       }
                       setCustomerDetails(current => ({
                         customer_name:
@@ -1161,7 +1185,10 @@ export default function Checkout({
                   </Pressable>
                   {deliveryCoordinates && deliveryDistanceKm != null ? (
                     <Text className="mt-2 text-[11px] font-semibold text-green-700">
-                      Delivery distance: {deliveryDistanceKm} km
+                      {deliveryLocationIsApproximate
+                        ? 'Approximate delivery distance (PIN-code area)'
+                        : 'Delivery distance'}
+                      : {deliveryDistanceKm} km
                     </Text>
                   ) : null}
                   {deliveryCalculationError ? (
@@ -1652,7 +1679,9 @@ export default function Checkout({
               </Pressable>
               {deliveryCoordinates ? (
                 <Text className="mb-3 text-[11px] font-semibold text-green-700">
-                  Delivery distance calculated
+                  {deliveryLocationIsApproximate
+                    ? 'Approximate delivery distance (PIN-code area)'
+                    : 'Delivery distance calculated'}
                   {deliveryDistanceKm == null
                     ? '.'
                     : `: ${deliveryDistanceKm} km.`}
