@@ -13,6 +13,12 @@ export type LocationAddress = {
   zip_code: string;
 };
 
+export type CurrentAddress = {
+  address: LocationAddress;
+  latitude: number;
+  longitude: number;
+};
+
 type AddressGeocoderModule = {
   openLocationPermissionSettings?: () => Promise<void>;
   reverseGeocode: (
@@ -31,7 +37,7 @@ function getCurrentPosition(): Promise<GeolocationResponse> {
   });
 }
 
-export async function fetchCurrentAddress(): Promise<LocationAddress> {
+export async function fetchCurrentAddressWithCoordinates(): Promise<CurrentAddress> {
   const position = await getCurrentPosition();
   const { latitude, longitude } = position.coords;
   if (
@@ -68,13 +74,22 @@ export async function fetchCurrentAddress(): Promise<LocationAddress> {
   }
 
   return {
-    street_address: address.street_address?.trim() ?? '',
-    city: address.city?.trim() ?? '',
-    district: address.district?.trim() ?? '',
-    state: address.state?.trim() ?? '',
-    country: address.country?.trim() || 'India',
-    zip_code: address.zip_code?.trim() ?? '',
+    address: {
+      street_address: address.street_address?.trim() ?? '',
+      city: address.city?.trim() ?? '',
+      district: address.district?.trim() ?? '',
+      state: address.state?.trim() ?? '',
+      country: address.country?.trim() || 'India',
+      zip_code: address.zip_code?.trim() ?? '',
+    },
+    latitude,
+    longitude,
   };
+}
+
+export async function fetchCurrentAddress(): Promise<LocationAddress> {
+  const { address } = await fetchCurrentAddressWithCoordinates();
+  return address;
 }
 
 export function getLocationErrorCode(error: unknown): number | null {

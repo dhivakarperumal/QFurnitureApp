@@ -13,6 +13,27 @@ export type CheckoutQuote = {
   total_amount: number;
 };
 
+export type DeliverySettings = {
+  base_delivery_charge: number;
+  free_delivery_minimum: number;
+  per_km_charge: number;
+  max_delivery_distance: number;
+  delivery_area: 'Local' | 'City' | 'Custom radius';
+  express_delivery: boolean;
+  express_charge: number;
+  estimated_delivery: string;
+  store_latitude: number | null;
+  store_longitude: number | null;
+};
+
+export type DeliveryQuote = {
+  delivery_charge: number;
+  standard_delivery_charge: number;
+  express_delivery_charge: number;
+  delivery_distance_km: number | null;
+  outside_delivery_range: boolean;
+};
+
 function amount(value: number | string | undefined) {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : null;
@@ -113,5 +134,140 @@ export function calculateCheckoutQuote(
     total_amount: roundCurrency(
       taxInclusive ? subtotal : subtotal + gstAmount,
     ),
+  };
+}
+
+export function parseDeliverySettings(data: unknown): DeliverySettings {
+  if (!isRecord(data)) {
+    throw new Error('The delivery settings response was invalid.');
+  }
+
+  const numericFields = [
+    data.base_delivery_charge,
+    data.free_delivery_minimum,
+    data.per_km_charge,
+    data.max_delivery_distance,
+    data.express_charge,
+  ];
+  const parsedFields = numericFields.map(value =>
+    typeof value === 'number' || typeof value === 'string'
+      ? amount(value)
+      : null,
+  );
+  const deliveryArea = data.delivery_area;
+  const estimatedDelivery =
+    typeof data.estimated_delivery === 'string'
+      ? data.estimated_delivery.trim()
+      : '';
+  const storeLatitude =
+    data.store_latitude == null
+      ? null
+      : typeof data.store_latitude === 'number' ||
+          typeof data.store_latitude === 'string'
+        ? amount(data.store_latitude)
+        : null;
+  const storeLongitude =
+    data.store_longitude == null
+      ? null
+      : typeof data.store_longitude === 'number' ||
+          typeof data.store_longitude === 'string'
+        ? amount(data.store_longitude)
+        : null;
+
+  if (
+    parsedFields.some(value => value === null || value < 0) ||
+    typeof data.express_delivery !== 'boolean' ||
+    !['Local', 'City', 'Custom radius'].includes(String(deliveryArea)) ||
+    !estimatedDelivery ||
+    ((storeLatitude == null) !== (storeLongitude == null)) ||
+    (storeLatitude != null &&
+      (storeLatitude < -90 || storeLatitude > 90)) ||
+    (storeLongitude != null &&
+      (storeLongitude < -180 || storeLongitude > 180))
+  ) {
+    throw new Error('The delivery settings response was invalid.');
+  }
+
+  return {
+    base_delivery_charge: parsedFields[0]!,
+    free_delivery_minimum: parsedFields[1]!,
+    per_km_charge: parsedFields[2]!,
+    max_delivery_distance: parsedFields[3]!,
+    express_delivery: data.express_delivery,
+    express_charge: parsedFields[4]!,
+    delivery_area: deliveryArea as DeliverySettings['delivery_area'],
+    estimated_delivery: estimatedDelivery,
+    store_latitude: storeLatitude,
+    store_longitude: storeLongitude,
+  };
+}
+
+export function calculateDistanceInKilometres(
+  originLatitude: number,
+  originLongitude: number,
+  latitude: number,
+  longitude: number,
+) {
+  const radians = (degrees: number) => degrees * Math.PI / 180;
+  const latitudeDelta = radians(latitude - originLatitude);
+  const longitudeDelta = radians(longitude - originLongitude);
+  const a =
+    Math.sin(latitudeDelta / 2) ** 2 +
+    Math.cos(radians(originLatitude)) *
+      Math.cos(radians(latitude)) *
+      Math.sin(longitudeDelta / 2) ** 2;
+  const distance =
+    6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return roundCurrency(distance);
+}
+
+export function calculateDeliveryQuote({
+  subtotal,
+  discountAmount,
+  distanceKm,
+  settings,
+  fulfillment,
+  expressDelivery,
+}: {
+  subtotal: number;
+  discountAmount: number;
+  distanceKm: number | null;
+  settings: DeliverySettings;
+  fulfillment: 'delivery' | 'pickup';
+  expressDelivery: boolean;
+}): DeliveryQuote {
+  const isDelivery = fulfillment === 'delivery';
+  const discountedSubtotal = Math.max(
+    0,
+    roundCurrency(subtotal - discountAmount),
+  );
+  const qualifiesForFreeDelivery =
+    settings.free_delivery_minimum > 0 &&
+    discountedSubtotal >= settings.free_delivery_minimum;
+  const standardDeliveryCharge =
+    !isDelivery || qualifiesForFreeDelivery
+      ? 0
+      : roundCurrency(
+          settings.base_delivery_charge +
+            (distanceKm == null ? 0 : distanceKm * settings.per_km_charge),
+        );
+  const expressDeliveryCharge =
+    isDelivery && expressDelivery && settings.express_delivery
+      ? settings.express_charge
+      : 0;
+  const outsideDeliveryRange =
+    isDelivery &&
+    distanceKm != null &&
+    settings.max_delivery_distance > 0 &&
+    distanceKm > settings.max_delivery_distance;
+
+  return {
+    delivery_charge: roundCurrency(
+      standardDeliveryCharge + expressDeliveryCharge,
+    ),
+    standard_delivery_charge: standardDeliveryCharge,
+    express_delivery_charge: expressDeliveryCharge,
+    delivery_distance_km: isDelivery ? distanceKm : null,
+    outside_delivery_range: outsideDeliveryRange,
   };
 }

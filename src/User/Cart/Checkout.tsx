@@ -17,6 +17,7 @@ import {
   MapPin,
   PackageCheck,
   Store,
+  Truck,
   Wallet,
   X,
 } from 'lucide-react-native';
@@ -32,16 +33,20 @@ import { formatPrice } from '../utils';
 import { buildBuyNowOrderItems } from './buyNow';
 import { useUserAlert } from '../UserAlert';
 import {
-  fetchCurrentAddress,
+  fetchCurrentAddressWithCoordinates,
   getLocationErrorCode,
   locationErrorMessage,
   openLocationSettings,
 } from '../location';
 import {
   calculateCartSubtotal,
+  calculateDeliveryQuote,
   calculateCheckoutQuote,
+  calculateDistanceInKilometres,
+  parseDeliverySettings,
   parseGstSettings,
   type CheckoutQuote,
+  type DeliverySettings,
   type GstSettings,
 } from './checkoutTax';
 
@@ -84,6 +89,18 @@ type CheckoutOrder = {
 
 type CheckoutOrderResponse = CheckoutOrder & {
   order?: CheckoutOrder;
+};
+
+type AppliedCoupon = {
+  code: string;
+  name: string;
+  discount_amount: number;
+  cartSignature: string;
+};
+
+type DeliveryCoordinates = {
+  latitude: number;
+  longitude: number;
 };
 
 const emptyAddress: AddressDraft = {
@@ -174,7 +191,9 @@ export default function Checkout({
   const [fulfillment, setFulfillment] = useState<'delivery' | 'pickup'>(
     'delivery',
   );
-  const [paymentMethod, setPaymentMethod] = useState<'cod' | 'razorpay'>('cod');
+  const [paymentMethod, setPaymentMethod] = useState<'cod' | 'razorpay'>(
+    'razorpay',
+  );
   const [addresses, setAddresses] = useState<Address[]>(
     () => getCachedApiData<Address[]>(ADDRESSES_CACHE_KEY) ?? [],
   );
@@ -197,6 +216,19 @@ export default function Checkout({
   const [gstSettingsLoading, setGstSettingsLoading] = useState(true);
   const [gstSettingsError, setGstSettingsError] = useState('');
   const [gstSettingsLoadKey, setGstSettingsLoadKey] = useState(0);
+  const [deliverySettings, setDeliverySettings] =
+    useState<DeliverySettings | null>(null);
+  const [deliverySettingsLoading, setDeliverySettingsLoading] = useState(true);
+  const [deliverySettingsError, setDeliverySettingsError] = useState('');
+  const [deliverySettingsLoadKey, setDeliverySettingsLoadKey] = useState(0);
+  const [deliveryCoordinates, setDeliveryCoordinates] =
+    useState<DeliveryCoordinates | null>(null);
+  const [expressDelivery, setExpressDelivery] = useState(false);
+  const [couponInput, setCouponInput] = useState('');
+  const [appliedCoupon, setAppliedCoupon] =
+    useState<AppliedCoupon | null>(null);
+  const [couponLoading, setCouponLoading] = useState(false);
+  const [couponError, setCouponError] = useState('');
   const [savingAddress, setSavingAddress] = useState(false);
   const [addressModalOpen, setAddressModalOpen] = useState(false);
   const [addressDraft, setAddressDraft] = useState<AddressDraft>(emptyAddress);
@@ -313,6 +345,19 @@ export default function Checkout({
     }
   }, [addresses, addressesError, addressesLoading]);
 
+  const updateAddressDraft = (patch: Partial<AddressDraft>) => {
+    setAddressDraft(current => ({ ...current, ...patch }));
+    if (
+      'street_address' in patch ||
+      'city' in patch ||
+      'district' in patch ||
+      'state' in patch ||
+      'zip_code' in patch
+    ) {
+      setDeliveryCoordinates(null);
+    }
+  };
+
   useEffect(() => {
     let active = true;
     setGstSettingsLoading(true);
@@ -335,14 +380,96 @@ export default function Checkout({
     };
   }, [gstSettingsLoadKey]);
 
+  useEffect(() => {
+    let active = true;
+    setDeliverySettingsLoading(true);
+    setDeliverySettingsError('');
+    api
+      .get<unknown>('/settings/delivery/public')
+      .then(({ data }) => {
+        const settings = parseDeliverySettings(data);
+        if (active) setDeliverySettings(settings);
+      })
+      .catch(error => {
+        if (active) {
+          setDeliverySettings(null);
+          setDeliverySettingsError(responseMessage(error));
+        }
+      })
+      .finally(() => {
+        if (active) setDeliverySettingsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [deliverySettingsLoadKey]);
+
   const subtotal = useMemo(() => calculateCartSubtotal(items), [items]);
+  const cartSignature = useMemo(
+    () =>
+      JSON.stringify(
+        items.map(item => [
+          item.id,
+          item.product_id,
+          item.combo_id,
+          item.quantity,
+          item.price,
+          item.variant_color ?? '',
+          item.variant_size ?? '',
+        ]),
+      ),
+    [items],
+  );
+  const couponIsApplied =
+    appliedCoupon?.cartSignature === cartSignature &&
+    couponInput.trim().toUpperCase() === appliedCoupon.code;
+  const couponDiscount = couponIsApplied
+    ? appliedCoupon.discount_amount
+    : 0;
+  const discountedSubtotal =
+    subtotal === null
+      ? null
+      : Math.max(0, Math.round((subtotal - couponDiscount + Number.EPSILON) * 100) / 100);
   const quote = useMemo<CheckoutQuote | null>(() => {
-    if (!gstSettings || subtotal === null) return null;
-    return calculateCheckoutQuote(subtotal, gstSettings);
-  }, [gstSettings, subtotal]);
-  const quoteLoading = gstSettingsLoading;
+    if (!gstSettings || discountedSubtotal === null) return null;
+    return calculateCheckoutQuote(discountedSubtotal, gstSettings);
+  }, [discountedSubtotal, gstSettings]);
+  const deliveryDistanceKm =
+    deliverySettings?.store_latitude != null &&
+    deliverySettings.store_longitude != null &&
+    deliveryCoordinates
+      ? calculateDistanceInKilometres(
+          deliverySettings.store_latitude,
+          deliverySettings.store_longitude,
+          deliveryCoordinates.latitude,
+          deliveryCoordinates.longitude,
+        )
+      : null;
+  const deliveryQuote =
+    deliverySettings && subtotal !== null
+      ? calculateDeliveryQuote({
+          subtotal,
+          discountAmount: couponDiscount,
+          distanceKm: deliveryDistanceKm,
+          settings: deliverySettings,
+          fulfillment,
+          expressDelivery,
+        })
+      : null;
+  const totalAmount =
+    quote && deliveryQuote
+      ? Math.round(
+          (quote.total_amount +
+            deliveryQuote.delivery_charge +
+            Number.EPSILON) *
+            100,
+        ) / 100
+      : null;
+  const quoteLoading = gstSettingsLoading || deliverySettingsLoading;
   const quoteError =
     gstSettingsError ||
+    deliverySettingsError ||
     (subtotal === null ? 'Cart prices are invalid. Please refresh your cart.' : '');
 
   const saveAddress = async () => {
@@ -366,6 +493,7 @@ export default function Checkout({
         ...addressDraft,
         is_default: addresses.length === 0,
       });
+      const locationCoordinates = deliveryCoordinates;
       const refreshedAddresses = await loadAddresses(true);
       const savedAddress = data?.id
         ? data
@@ -375,6 +503,7 @@ export default function Checkout({
               address.street_address === addressDraft.street_address,
           );
       if (savedAddress?.id) setSelectedAddressId(savedAddress.id);
+      setDeliveryCoordinates(locationCoordinates);
       setAddressModalOpen(false);
       setAddressDraft(emptyAddress);
     } catch (error) {
@@ -389,8 +518,12 @@ export default function Checkout({
     setFetchingAddressLocation(true);
     setAddressFormError('');
     try {
-      const location = await fetchCurrentAddress();
-      setAddressDraft(current => ({ ...current, ...location }));
+      const location = await fetchCurrentAddressWithCoordinates();
+      setAddressDraft(current => ({ ...current, ...location.address }));
+      setDeliveryCoordinates({
+        latitude: location.latitude,
+        longitude: location.longitude,
+      });
     } catch (error) {
       const message = locationErrorMessage(error);
       setAddressFormError(message);
@@ -444,11 +577,82 @@ export default function Checkout({
             buy_now_items: buildBuyNowOrderItems(buyNowItem),
           }
         : {}),
+      coupon_code: couponIsApplied ? appliedCoupon.code : '',
+      delivery_latitude:
+        fulfillment === 'delivery' ? deliveryCoordinates?.latitude ?? null : null,
+      delivery_longitude:
+        fulfillment === 'delivery' ? deliveryCoordinates?.longitude ?? null : null,
+      express_delivery:
+        fulfillment === 'delivery' && expressDelivery,
     };
+  };
+
+  const applyCoupon = async () => {
+    const code = couponInput.trim();
+    if (!code || couponLoading || submitting) return;
+    setCouponLoading(true);
+    setCouponError('');
+    try {
+      const { data } = await api.post<{
+        coupon?: {
+          code?: unknown;
+          name?: unknown;
+          discount_amount?: unknown;
+        };
+      }>('/orders/checkout/apply-coupon', {
+        ...checkoutPayload(),
+        coupon_code: code,
+      });
+      const coupon = data?.coupon;
+      const discountAmount = Number(coupon?.discount_amount);
+      if (
+        typeof coupon?.code !== 'string' ||
+        !coupon.code.trim() ||
+        typeof coupon.name !== 'string' ||
+        !coupon.name.trim() ||
+        !Number.isFinite(discountAmount) ||
+        discountAmount <= 0 ||
+        subtotal === null ||
+        discountAmount > subtotal
+      ) {
+        throw new Error('The server returned an invalid coupon response.');
+      }
+      const normalizedCode = coupon.code.trim().toUpperCase();
+      setAppliedCoupon({
+        code: normalizedCode,
+        name: coupon.name.trim(),
+        discount_amount: discountAmount,
+        cartSignature,
+      });
+      setCouponInput(normalizedCode);
+    } catch (error) {
+      setAppliedCoupon(null);
+      setCouponError(responseMessage(error));
+    } finally {
+      setCouponLoading(false);
+    }
+  };
+
+  const removeCoupon = () => {
+    setAppliedCoupon(null);
+    setCouponInput('');
+    setCouponError('');
   };
 
   const placeOrder = async () => {
     if (!quote || submitting) return;
+    if (!deliverySettings || !deliveryQuote) {
+      setSubmitError(
+        'Current delivery settings are unavailable. Please retry before placing your order.',
+      );
+      return;
+    }
+    if (deliveryQuote.outside_delivery_range) {
+      setSubmitError(
+        `Delivery is available only within ${deliverySettings.max_delivery_distance} km of our store.`,
+      );
+      return;
+    }
     setSubmitting(true);
     setSubmitError('');
     let completedPaymentId: string | null = null;
@@ -565,8 +769,13 @@ export default function Checkout({
     destinationReady &&
     contactReady &&
     quote != null &&
+    deliverySettings != null &&
+    deliveryQuote != null &&
+    totalAmount != null &&
     !quoteLoading &&
     !quoteError &&
+    !deliverySettingsError &&
+    !deliveryQuote?.outside_delivery_range &&
     !submitting;
 
   return (
@@ -607,7 +816,10 @@ export default function Checkout({
                 key={value}
                 accessibilityRole="radio"
                 accessibilityState={{ selected }}
-                onPress={() => setFulfillment(value)}
+                onPress={() => {
+                  setFulfillment(value);
+                  if (value === 'pickup') setExpressDelivery(false);
+                }}
                 className={`flex-1 flex-row items-center rounded-[13px] border p-3 ${
                   selected
                     ? 'border-[#F97316] bg-[#FFF5ED]'
@@ -677,6 +889,7 @@ export default function Checkout({
               onPress={() => {
                 setAddressFormError('');
                 setAddressDraft(emptyAddress);
+                setDeliveryCoordinates(null);
                 setAddressModalOpen(true);
               }}
               className="rounded-full bg-[#FFF0E1] px-3 py-2"
@@ -710,6 +923,7 @@ export default function Checkout({
                     accessibilityState={{ selected }}
                     onPress={() => {
                     setSelectedAddressId(address.id);
+                    setDeliveryCoordinates(null);
                     setCustomerDetails(current => ({
                       customer_name:
                         address.customer_name || current.customer_name,
@@ -830,16 +1044,102 @@ export default function Checkout({
           </View>
         ))}
         <View className="mt-1 border-t border-[#F0E7DE] pt-3">
+          <View className="mb-3 rounded-[12px] border border-[#F0E7DE] bg-[#FFFCF8] p-3">
+            <Text className="mb-2 text-[11px] font-bold text-[#351D0E]">
+              Coupon code
+            </Text>
+            <View className="flex-row items-center">
+              <TextInput
+                value={couponInput}
+                onChangeText={value => {
+                  setCouponInput(value.toUpperCase());
+                  setCouponError('');
+                }}
+                autoCapitalize="characters"
+                autoCorrect={false}
+                maxLength={64}
+                editable={!couponLoading && !submitting}
+                placeholder="Enter coupon code"
+                placeholderTextColor="#C0A99A"
+                className="h-[42px] flex-1 rounded-l-[10px] border border-[#E7DCCF] bg-white px-3 text-[12px] text-[#351D0E]"
+              />
+              <Pressable
+                accessibilityRole="button"
+                disabled={
+                  couponLoading ||
+                  submitting ||
+                  (!couponIsApplied && !couponInput.trim())
+                }
+                onPress={couponIsApplied ? removeCoupon : applyCoupon}
+                className="h-[42px] min-w-[72px] flex-row items-center justify-center rounded-r-[10px] bg-[#351D0E] px-3 disabled:opacity-50"
+              >
+                {couponLoading ? (
+                  <ActivityIndicator size="small" color="white" />
+                ) : (
+                  <Text className="text-[11px] font-bold text-white">
+                    {couponIsApplied ? 'Remove' : 'Apply'}
+                  </Text>
+                )}
+              </Pressable>
+            </View>
+            {couponIsApplied ? (
+              <Text className="mt-2 text-[11px] font-semibold text-green-700">
+                {appliedCoupon.name} applied
+              </Text>
+            ) : null}
+            {couponError ? (
+              <Text className="mt-2 text-[11px] text-red-700">
+                {couponError}
+              </Text>
+            ) : null}
+          </View>
+
+          {fulfillment === 'delivery' && deliverySettings?.express_delivery ? (
+            <Pressable
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: expressDelivery }}
+              disabled={submitting}
+              onPress={() => setExpressDelivery(current => !current)}
+              className="mb-3 flex-row items-center rounded-[12px] border border-[#E7DCCF] bg-white p-3"
+            >
+              <Truck size={16} color="#B94719" />
+              <View className="ml-2 flex-1">
+                <Text className="text-[11px] font-bold text-[#351D0E]">
+                  Express delivery
+                </Text>
+                <Text className="mt-0.5 text-[10px] text-[#8B735E]">
+                  Estimated: {deliverySettings.estimated_delivery}
+                </Text>
+              </View>
+              <Text className="mr-2 text-[11px] font-bold text-[#351D0E]">
+                {formatPrice(deliverySettings.express_charge)}
+              </Text>
+              <RadioMark selected={expressDelivery} />
+            </Pressable>
+          ) : null}
+
           {quoteLoading ? (
             <View className="flex-row items-center py-2">
               <ActivityIndicator size="small" color="#F97316" />
               <Text className="ml-2 text-[11px] text-[#8B735E]">
-                Fetching GST settings from server…
+                Fetching tax and delivery settings…
               </Text>
             </View>
-          ) : quote ? (
+          ) : quote && deliveryQuote && subtotal !== null ? (
             <>
-              <SummaryLine label="Subtotal" value={quote.subtotal} />
+              <SummaryLine label="Subtotal" value={subtotal} />
+              {couponDiscount > 0 ? (
+                <SummaryLine
+                  label={`Coupon discount (${appliedCoupon.code})`}
+                  value={`−${formatPrice(couponDiscount)}`}
+                />
+              ) : null}
+              {couponDiscount > 0 ? (
+                <SummaryLine
+                  label="Amount after discount"
+                  value={discountedSubtotal ?? 0}
+                />
+              ) : null}
               <SummaryLine
                 label={
                   !gstSettings?.gst_enabled
@@ -850,18 +1150,64 @@ export default function Checkout({
                 }
                 value={quote.gst_amount}
               />
+              <SummaryLine
+                label={
+                  fulfillment === 'pickup'
+                    ? 'Pickup charges'
+                    : deliveryQuote.delivery_distance_km == null
+                      ? 'Delivery charges'
+                      : `Delivery (${deliveryQuote.delivery_distance_km} km)`
+                }
+                value={
+                  fulfillment === 'pickup'
+                    ? 'None'
+                    : deliveryQuote.standard_delivery_charge === 0
+                      ? 'Free'
+                      : deliveryQuote.standard_delivery_charge
+                }
+              />
+              {deliveryQuote.express_delivery_charge > 0 ? (
+                <SummaryLine
+                  label="Express delivery"
+                  value={deliveryQuote.express_delivery_charge}
+                />
+              ) : null}
+              {fulfillment === 'delivery' &&
+              deliverySettings?.estimated_delivery ? (
+                <SummaryLine
+                  label="Estimated delivery"
+                  value={deliverySettings.estimated_delivery}
+                />
+              ) : null}
+              {fulfillment === 'delivery' &&
+              !deliveryCoordinates &&
+              deliverySettings &&
+              (deliverySettings.per_km_charge > 0 ||
+                deliverySettings.max_delivery_distance > 0) ? (
+                <Text className="my-2 rounded-[10px] bg-[#FFF7EF] px-3 py-2 text-[10px] leading-4 text-[#8B5A35]">
+                  {deliverySettings.store_latitude == null
+                    ? 'Store coordinates are not set, so distance fees and range checks are unavailable.'
+                    : 'Use current location when adding an address to include distance-based delivery charges and check the delivery range.'}
+                </Text>
+              ) : null}
+              {deliveryQuote.outside_delivery_range ? (
+                <Text className="my-2 rounded-[10px] border border-red-200 bg-red-50 px-3 py-2 text-[11px] text-red-700">
+                  Delivery is available only within{' '}
+                  {deliverySettings.max_delivery_distance} km of our store.
+                </Text>
+              ) : null}
               <View className="mt-2 flex-row justify-between border-t border-[#F0E7DE] pt-3">
                 <Text className="text-[13px] font-black text-[#351D0E]">
                   Total
                 </Text>
                 <Text className="text-[16px] font-black text-[#351D0E]">
-                  {formatPrice(Number(quote.total_amount))}
+                  {formatPrice(Number(totalAmount))}
                 </Text>
               </View>
             </>
           ) : (
             <Text className="text-[11px] leading-4 text-[#8B735E]">
-              GST is calculated using the current tax settings from the server.
+              Checkout totals are calculated using current tax and delivery settings from the server.
             </Text>
           )}
           {quoteError ? (
@@ -876,6 +1222,19 @@ export default function Checkout({
                     setGstSettingsLoadKey(current => current + 1)
                   }
                   className="ml-3 rounded-full bg-white px-3 py-2">
+                  <Text className="text-[11px] font-bold text-red-700">
+                    Retry
+                  </Text>
+                </Pressable>
+              ) : null}
+              {deliverySettingsError ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() =>
+                    setDeliverySettingsLoadKey(current => current + 1)
+                  }
+                  className="ml-3 rounded-full bg-white px-3 py-2"
+                >
                   <Text className="text-[11px] font-bold text-red-700">
                     Retry
                   </Text>
@@ -913,7 +1272,7 @@ export default function Checkout({
       <View className="mb-3 flex-row items-center justify-center">
         <Check size={12} color="#8B735E" />
         <Text className="ml-1 text-[10px] text-[#8B735E]">
-          GST settings are fetched from the server; order totals are confirmed when submitted
+          Coupon, tax and delivery totals are confirmed by the server at checkout
         </Text>
       </View>
 
@@ -973,7 +1332,7 @@ export default function Checkout({
                     label="Label"
                     value={addressDraft.label}
                     onChangeText={value =>
-                      setAddressDraft(current => ({ ...current, label: value }))
+                      updateAddressDraft({ label: value })
                     }
                     placeholder="Home"
                   />
@@ -983,10 +1342,7 @@ export default function Checkout({
                     label="Full name"
                     value={addressDraft.customer_name}
                     onChangeText={value =>
-                      setAddressDraft(current => ({
-                        ...current,
-                        customer_name: value,
-                      }))
+                      updateAddressDraft({ customer_name: value })
                     }
                     placeholder="Recipient name"
                   />
@@ -996,10 +1352,7 @@ export default function Checkout({
                 label="Phone number"
                 value={addressDraft.customer_phone}
                 onChangeText={value =>
-                  setAddressDraft(current => ({
-                    ...current,
-                    customer_phone: value,
-                  }))
+                  updateAddressDraft({ customer_phone: value })
                 }
                 keyboardType="phone-pad"
                 placeholder="Mobile number"
@@ -1008,10 +1361,7 @@ export default function Checkout({
                 label="Street address"
                 value={addressDraft.street_address}
                 onChangeText={value =>
-                  setAddressDraft(current => ({
-                    ...current,
-                    street_address: value,
-                  }))
+                  updateAddressDraft({ street_address: value })
                 }
                 placeholder="Door no, street, area"
               />
@@ -1021,7 +1371,7 @@ export default function Checkout({
                     label="City"
                     value={addressDraft.city}
                     onChangeText={value =>
-                      setAddressDraft(current => ({ ...current, city: value }))
+                      updateAddressDraft({ city: value })
                     }
                   />
                 </View>
@@ -1030,7 +1380,7 @@ export default function Checkout({
                     label="State"
                     value={addressDraft.state}
                     onChangeText={value =>
-                      setAddressDraft(current => ({ ...current, state: value }))
+                      updateAddressDraft({ state: value })
                     }
                   />
                 </View>
@@ -1041,10 +1391,7 @@ export default function Checkout({
                     label="District (optional)"
                     value={addressDraft.district ?? ''}
                     onChangeText={value =>
-                      setAddressDraft(current => ({
-                        ...current,
-                        district: value,
-                      }))
+                      updateAddressDraft({ district: value })
                     }
                   />
                 </View>
@@ -1053,10 +1400,7 @@ export default function Checkout({
                     label="PIN code"
                     value={addressDraft.zip_code}
                     onChangeText={value =>
-                      setAddressDraft(current => ({
-                        ...current,
-                        zip_code: value,
-                      }))
+                      updateAddressDraft({ zip_code: value })
                     }
                     keyboardType="numeric"
                     placeholder="6-digit PIN"
