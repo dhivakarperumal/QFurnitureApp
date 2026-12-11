@@ -2,6 +2,7 @@ import {
   getAvailableVariantSelection,
   isCustomerCatalogItem,
   isOutOfStock,
+  productImage,
   sortInStockFirst,
 } from './utils';
 import type { StoreProduct } from './types';
@@ -41,11 +42,13 @@ describe('customer catalog stock ordering', () => {
           colorName: 'Walnut',
           selectedSizes: ['Small', 'Large'],
           sizesStock: { Small: 0, Large: 0 },
+          image: 'https://images.example/walnut.png',
         },
         {
           colorName: 'Oak',
           selectedSizes: ['Small', 'Large'],
           sizesStock: { Small: 0, Large: 4 },
+          image: 'https://images.example/oak.png',
         },
       ],
     };
@@ -57,6 +60,9 @@ describe('customer catalog stock ordering', () => {
       variant: { colorName: 'Oak' },
     });
     expect(isOutOfStock(item)).toBe(false);
+    expect(
+      productImage(item, getAvailableVariantSelection(item)?.variant),
+    ).toBe('https://images.example/oak.png');
   });
 
   it('keeps active and out-of-stock items in customer catalogs but excludes inactive items', () => {

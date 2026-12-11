@@ -25,7 +25,13 @@ export function parseImages(images?: string[] | string | null): string[] {
   return [images];
 }
 
-export function productImage(product: StoreProduct) {
+export function productImage(product: StoreProduct, variant?: StoreVariant) {
+  const variantImage = [
+    ...parseImages(variant?.images),
+    ...parseImages(variant?.image),
+  ][0];
+  if (variantImage) return mediaUrl(variantImage);
+
   const images = parseImages(product.images);
   const preferredIndex = Number(product.main_image_index);
   const path =
@@ -34,7 +40,7 @@ export function productImage(product: StoreProduct) {
       : undefined) ??
     images[0] ??
     product.image ??
-    product.variants?.find(variant => variant.image)?.image;
+    product.variants?.find(productVariant => productVariant.image)?.image;
   return mediaUrl(path);
 }
 

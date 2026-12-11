@@ -4,6 +4,7 @@ import { Armchair, Heart, ShoppingCart, Star } from 'lucide-react-native';
 import type { StoreProduct } from './types';
 import {
   formatPrice,
+  getAvailableVariantSelection,
   isOutOfStock,
   productCategory,
   productDiscountPercent,
@@ -35,7 +36,8 @@ export default function ProductCard({
   const mrp = Number(product.mrp);
   const discount = Math.round(productDiscountPercent(product));
   const rating = Number(product.rating);
-  const imageUri = productImage(product);
+  const availableVariant = getAvailableVariantSelection(product);
+  const imageUri = productImage(product, availableVariant?.variant);
   const outOfStock = isOutOfStock(product);
 
   return (
