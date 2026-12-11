@@ -251,7 +251,9 @@ export default function Checkout({
   const [addressKeyboardHeight, setAddressKeyboardHeight] = useState(0);
   const [addressDraft, setAddressDraft] = useState<AddressDraft>(emptyAddress);
   const [addressFormError, setAddressFormError] = useState('');
+  const [deliveryCalculationError, setDeliveryCalculationError] = useState('');
   const [fetchingAddressLocation, setFetchingAddressLocation] = useState(false);
+  const [calculatingDelivery, setCalculatingDelivery] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const addressFormScrollRef = useRef<ScrollViewInstance | null>(null);
@@ -418,6 +420,7 @@ export default function Checkout({
 
   const updateAddressDraft = (patch: Partial<AddressDraft>) => {
     setAddressDraft(current => ({ ...current, ...patch }));
+    setDeliveryCalculationError('');
     if (
       'street_address' in patch ||
       'city' in patch ||
@@ -592,6 +595,7 @@ export default function Checkout({
     if (fetchingAddressLocation) return;
     setFetchingAddressLocation(true);
     setAddressFormError('');
+    setDeliveryCalculationError('');
     try {
       const location = await fetchCurrentAddressWithCoordinates();
       setAddressDraft(current => ({ ...current, ...location.address }));
@@ -626,6 +630,93 @@ export default function Checkout({
       }
     } finally {
       setFetchingAddressLocation(false);
+    }
+  };
+
+  const calculateDeliveryFromAddress = async (
+    address: Pick<
+      AddressDraft,
+      'street_address' | 'city' | 'district' | 'state' | 'country' | 'zip_code'
+    >,
+  ) => {
+    if (calculatingDelivery || fetchingAddressLocation || savingAddress) return;
+    if (
+      !deliverySettings ||
+      deliverySettings.store_latitude == null ||
+      deliverySettings.store_longitude == null
+    ) {
+      setDeliveryCalculationError(
+        'Store coordinates are not set, so delivery distance cannot be calculated.',
+      );
+      return;
+    }
+
+    if (
+      !address.street_address.trim() ||
+      !address.city.trim() ||
+      !address.state.trim() ||
+      !address.zip_code.trim() ||
+      !address.country.trim()
+    ) {
+      setDeliveryCalculationError(
+        'Enter the street address, city, state, country, and PIN code before calculating delivery charges.',
+      );
+      return;
+    }
+
+    setCalculatingDelivery(true);
+    setDeliveryCalculationError('');
+    try {
+      const query = [
+        address.street_address,
+        address.city,
+        address.district,
+        address.state,
+        address.zip_code,
+        address.country,
+      ]
+        .filter(Boolean)
+        .join(', ');
+      const response = await fetch(
+        `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=1&q=${encodeURIComponent(query)}`,
+        { headers: { 'Accept-Language': 'en' } },
+      );
+      if (!response.ok) {
+        throw new Error(
+          'Address lookup failed. Please check the address and try again.',
+        );
+      }
+
+      const results: unknown = await response.json();
+      const firstResult = Array.isArray(results) ? results[0] : null;
+      const result =
+        typeof firstResult === 'object' && firstResult !== null
+          ? (firstResult as Record<string, unknown>)
+          : null;
+      const latitude = Number(result?.lat);
+      const longitude = Number(result?.lon);
+      if (
+        !Number.isFinite(latitude) ||
+        latitude < -90 ||
+        latitude > 90 ||
+        !Number.isFinite(longitude) ||
+        longitude < -180 ||
+        longitude > 180
+      ) {
+        throw new Error(
+          'Could not locate that address. Check the details or use your current location.',
+        );
+      }
+
+      setDeliveryCoordinates({ latitude, longitude });
+    } catch (error) {
+      setDeliveryCalculationError(
+        error instanceof Error
+          ? error.message
+          : 'Unable to calculate delivery charges for this address.',
+      );
+    } finally {
+      setCalculatingDelivery(false);
     }
   };
 
@@ -1043,6 +1134,43 @@ export default function Checkout({
                   </Pressable>
                 );
               })}
+              {selectedAddress ? (
+                <>
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={
+                      calculatingDelivery ||
+                      fetchingAddressLocation ||
+                      savingAddress
+                    }
+                    onPress={() =>
+                      calculateDeliveryFromAddress(selectedAddress)
+                    }
+                    className="mt-1 h-[44px] flex-row items-center justify-center rounded-[12px] border border-[#F6C79F] bg-[#FFF5ED] disabled:opacity-60"
+                  >
+                    {calculatingDelivery ? (
+                      <ActivityIndicator size="small" color="#B94719" />
+                    ) : (
+                      <MapPin size={15} color="#B94719" />
+                    )}
+                    <Text className="ml-2 text-[12px] font-bold text-[#B94719]">
+                      {calculatingDelivery
+                        ? 'Calculating delivery distance…'
+                        : 'Calculate delivery distance'}
+                    </Text>
+                  </Pressable>
+                  {deliveryCoordinates && deliveryDistanceKm != null ? (
+                    <Text className="mt-2 text-[11px] font-semibold text-green-700">
+                      Delivery distance: {deliveryDistanceKm} km
+                    </Text>
+                  ) : null}
+                  {deliveryCalculationError ? (
+                    <Text className="mt-2 text-[11px] text-red-700">
+                      {deliveryCalculationError}
+                    </Text>
+                  ) : null}
+                </>
+              ) : null}
             </>
           )}
           {addressesError ? (
@@ -1501,9 +1629,38 @@ export default function Checkout({
                   />
                 </View>
               </View>
-              {addressFormError ? (
+              <Pressable
+                accessibilityRole="button"
+                disabled={
+                  calculatingDelivery ||
+                  fetchingAddressLocation ||
+                  savingAddress
+                }
+                onPress={() => calculateDeliveryFromAddress(addressDraft)}
+                className="mb-3 h-[44px] flex-row items-center justify-center rounded-[12px] border border-[#F6C79F] bg-[#FFF5ED] disabled:opacity-60"
+              >
+                {calculatingDelivery ? (
+                  <ActivityIndicator size="small" color="#B94719" />
+                ) : (
+                  <MapPin size={15} color="#B94719" />
+                )}
+                <Text className="ml-2 text-[12px] font-bold text-[#B94719]">
+                  {calculatingDelivery
+                    ? 'Calculating delivery charge…'
+                    : 'Calculate delivery charge'}
+                </Text>
+              </Pressable>
+              {deliveryCoordinates ? (
+                <Text className="mb-3 text-[11px] font-semibold text-green-700">
+                  Delivery distance calculated
+                  {deliveryDistanceKm == null
+                    ? '.'
+                    : `: ${deliveryDistanceKm} km.`}
+                </Text>
+              ) : null}
+              {addressFormError || deliveryCalculationError ? (
                 <Text className="mb-3 text-[11px] text-red-700">
-                  {addressFormError}
+                  {addressFormError || deliveryCalculationError}
                 </Text>
               ) : null}
             </ScrollView>
