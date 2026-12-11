@@ -8,8 +8,10 @@ import React, {
 import {
   ActivityIndicator,
   Image,
+  KeyboardAvoidingView,
   Modal,
   Pressable,
+  Platform,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -17,6 +19,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import KeyboardAwareScrollView from '../../components/KeyboardAwareScrollView';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import api, {
   API_BASE_URL,
@@ -513,7 +516,7 @@ export default function Products({
     <View className="flex-1">
       <KeepAliveScreen active={!productDetailsVisible}>
         <View className="flex-1 bg-[#F7F8FA]">
-      <ScrollView
+      <KeyboardAwareScrollView
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}
         contentOffset={{ x: 0, y: lastScrollY.current }}
@@ -925,7 +928,7 @@ export default function Products({
             ))}
           </View>
         )}
-      </ScrollView>
+      </KeyboardAwareScrollView>
 
       <Modal
         transparent
@@ -933,7 +936,10 @@ export default function Products({
         visible={stockProduct !== null}
         onRequestClose={() => setStockProduct(null)}
       >
-        <View className="flex-1 items-center justify-center bg-[#17191C]/70 px-5">
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          className="flex-1 items-center justify-center bg-[#17191C]/70 px-5"
+        >
           <View className="w-full rounded-[24px] bg-white p-5">
             <Text className="text-[18px] font-black text-[#17191C]">
               Update Stock
@@ -967,7 +973,7 @@ export default function Products({
               </Pressable>
             </View>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
         </View>
       </KeepAliveScreen>

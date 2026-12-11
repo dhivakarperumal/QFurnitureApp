@@ -3,11 +3,11 @@ import {
   ActivityIndicator,
   Pressable,
   RefreshControl,
-  ScrollView,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import KeyboardAwareScrollView from '../../components/KeyboardAwareScrollView';
 import { Search, UsersRound } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import api, { invalidateApiResponseCache } from '../../api';
@@ -125,7 +125,7 @@ export default function DrawerCustomers({ onBackPress }: Props) {
         pageSubtitle="Customer accounts"
         onBackPress={onBackPress}
       />
-      <ScrollView
+      <KeyboardAwareScrollView
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         refreshControl={
@@ -202,7 +202,7 @@ export default function DrawerCustomers({ onBackPress }: Props) {
             </Text>
           </View>
         )}
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </View>
   );
 }

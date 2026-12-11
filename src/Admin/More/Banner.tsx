@@ -14,6 +14,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import KeyboardAwareScrollView from '../../components/KeyboardAwareScrollView';
 import { useAdminAlert } from '../Navigation/AdminAlert';
 import {
   ImagePlus,
@@ -747,7 +748,7 @@ export default function BannerScreen({ onBackPress }: Props) {
                 <X size={18} color="#475569" />
               </Pressable>
             </View>
-            <ScrollView
+            <KeyboardAwareScrollView
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
               contentContainerClassName="px-5 pb-4 pt-3">
@@ -926,7 +927,7 @@ export default function BannerScreen({ onBackPress }: Props) {
                   thumbColor={bannerForm.is_published ? '#F97316' : '#F8FAFC'}
                 />
               </View>
-            </ScrollView>
+            </KeyboardAwareScrollView>
             <View
               className="flex-row justify-end border-t border-[#F1F5F9] px-5 pt-3"
               style={{ paddingBottom: Math.max(insets.bottom, 12) }}>

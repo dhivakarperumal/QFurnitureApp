@@ -9,6 +9,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import KeyboardAwareScrollView from '../components/KeyboardAwareScrollView';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowLeft } from 'lucide-react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
@@ -1326,14 +1327,14 @@ export default function Storefront({
         />
         {isDetailPage ? (
           // Detail pages use a ScrollView; the inner content already has padding
-          <ScrollView
+          <KeyboardAwareScrollView
             key={`${detailTarget!.itemType}-${detailTarget!.itemId}`}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{ paddingBottom: Math.max(insets.bottom + 24, 32) }}
           >
             {renderTabContent()}
-          </ScrollView>
+          </KeyboardAwareScrollView>
         ) : (
           // Account sub-screens manage their own scroll
           <View

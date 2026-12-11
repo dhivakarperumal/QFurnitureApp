@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -23,6 +25,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import api from '../../api';
+import KeyboardAwareScrollView from '../../components/KeyboardAwareScrollView';
 import {
   fetchCachedApiData,
   getCachedApiData,
@@ -195,7 +198,10 @@ function AddressFormModal({
 
   return (
     <Modal visible={visible} animationType="slide" transparent statusBarTranslucent>
-      <View className="flex-1 justify-end bg-black/40">
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        className="flex-1 justify-end bg-black/40"
+      >
         <View
           className="rounded-t-[24px] bg-white overflow-hidden"
           style={{ maxHeight: '90%' }}
@@ -248,7 +254,7 @@ function AddressFormModal({
           </View>
 
           {/* ── Scrollable form body ── */}
-          <ScrollView
+          <KeyboardAwareScrollView
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
             contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 20, paddingBottom: 12 }}
@@ -324,7 +330,7 @@ function AddressFormModal({
                 <Text className="text-[13px] text-red-700">{error}</Text>
               </View>
             ) : null}
-          </ScrollView>
+          </KeyboardAwareScrollView>
 
           {/* ── Sticky footer with safe-area bottom inset ── */}
           <View
@@ -354,7 +360,7 @@ function AddressFormModal({
             </Pressable>
           </View>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

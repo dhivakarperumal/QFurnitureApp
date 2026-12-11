@@ -14,6 +14,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import KeyboardAwareScrollView from '../../components/KeyboardAwareScrollView';
 import { useAdminAlert } from '../Navigation/AdminAlert';
 import {
   AlertCircle,
@@ -567,7 +568,7 @@ export default function StockDetails({
         pageSubtitle="Inventory overview and restocking"
         onBackPress={onBackPress}
       />
-      <ScrollView
+      <KeyboardAwareScrollView
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}
@@ -938,7 +939,7 @@ export default function StockDetails({
             </View>
           </View>
         ) : null}
-      </ScrollView>
+      </KeyboardAwareScrollView>
 
       <Modal
         visible={selectedProduct !== null}
@@ -977,7 +978,7 @@ export default function StockDetails({
                   <Text className="text-[18px] text-[#64748B]">×</Text>
                 </Pressable>
               </View>
-              <ScrollView
+              <KeyboardAwareScrollView
                 keyboardShouldPersistTaps="always"
                 keyboardDismissMode={
                   Platform.OS === 'ios' ? 'interactive' : 'on-drag'
@@ -1122,7 +1123,7 @@ export default function StockDetails({
                     </Text>
                   </View>
                 )}
-              </ScrollView>
+              </KeyboardAwareScrollView>
               <View
                 className="flex-row justify-end border-t border-[#E2E8F0] bg-[#F8FAFC] px-5 pt-4"
                 style={{ paddingBottom: Math.max(insets.bottom, 12) }}

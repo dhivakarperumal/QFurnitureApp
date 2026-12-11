@@ -4,11 +4,11 @@ import {
   Image,
   Pressable,
   RefreshControl,
-  ScrollView,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import KeyboardAwareScrollView from '../../components/KeyboardAwareScrollView';
 import { Camera, Check, Trash2 } from 'lucide-react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -242,7 +242,7 @@ export default function ProfileScreen({
 
   return (
     <View className="flex-1 bg-[#FCFAF7]">
-      <ScrollView
+      <KeyboardAwareScrollView
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         refreshControl={
@@ -375,7 +375,7 @@ export default function ProfileScreen({
             {deletingAccount ? 'Deleting account...' : 'Delete Account'}
           </Text>
         </Pressable>
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </View>
   );
 }

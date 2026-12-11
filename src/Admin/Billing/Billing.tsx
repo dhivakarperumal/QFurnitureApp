@@ -14,6 +14,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import KeyboardAwareScrollView from '../../components/KeyboardAwareScrollView';
 import { useAdminAlert } from '../Navigation/AdminAlert';
 import {
   ChevronLeft,
@@ -298,7 +299,7 @@ export default function Billing({
 
   return (
     <View className="flex-1 bg-[#F7F8FA]">
-      <ScrollView
+      <KeyboardAwareScrollView
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         scrollEventThrottle={16}
@@ -721,7 +722,7 @@ export default function Billing({
             </View>
           </View>
         ) : null}
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </View>
   );
 }

@@ -9,6 +9,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import KeyboardAwareScrollView from '../../components/KeyboardAwareScrollView';
 import { useAdminAlert } from '../Navigation/AdminAlert';
 import {
   CalendarDays,
@@ -689,7 +690,7 @@ export default function Report({ onBackPress }: Props) {
         pageSubtitle="Business performance and records"
         onBackPress={onBackPress}
       />
-      <ScrollView
+      <KeyboardAwareScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
@@ -1022,7 +1023,7 @@ export default function Report({ onBackPress }: Props) {
             </View>
           </>
         )}
-      </ScrollView>
+      </KeyboardAwareScrollView>
 
       {activeFilter ? (
         <ChoiceModal

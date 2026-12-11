@@ -11,6 +11,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import KeyboardAwareScrollView from '../../components/KeyboardAwareScrollView';
 import {
   Check,
   ChevronDown,
@@ -862,7 +863,7 @@ export default function CreateBill({
         pageSubtitle="Shop order billing"
         onBackPress={onBackPress}
       />
-      <ScrollView
+      <KeyboardAwareScrollView
         className="flex-1"
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -1387,7 +1388,7 @@ export default function CreateBill({
             </View>
           </>
         )}
-      </ScrollView>
+      </KeyboardAwareScrollView>
 
       <View
         className="shrink-0 border-t border-[#E2E8F0] bg-white px-4 pt-3"

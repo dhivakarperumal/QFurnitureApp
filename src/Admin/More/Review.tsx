@@ -13,6 +13,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import KeyboardAwareScrollView from '../../components/KeyboardAwareScrollView';
 import { useAdminAlert } from '../Navigation/AdminAlert';
 import {
   AlertCircle,
@@ -601,7 +602,7 @@ export default function Review({
         pageSubtitle="Customer feedback and moderation"
         onBackPress={onBackPress}
       />
-      <ScrollView
+      <KeyboardAwareScrollView
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         contentContainerClassName="px-4 pb-[255px]"
@@ -628,7 +629,7 @@ export default function Review({
           />
         }
       >
-        <ScrollView
+        <KeyboardAwareScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           className="mb-3"
@@ -688,7 +689,7 @@ export default function Review({
               </View>
             );
           })}
-        </ScrollView>
+        </KeyboardAwareScrollView>
 
         <View className="mb-3 rounded-[15px] border border-[#E2E8F0] bg-white p-3">
           <View className="mb-3 h-[44px] flex-row items-center rounded-[11px] bg-[#F8FAFC] px-3">
@@ -701,7 +702,7 @@ export default function Review({
               className="ml-2 flex-1 text-[10px] text-[#17191C]"
             />
           </View>
-          <ScrollView
+          <KeyboardAwareScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
             className="mb-2"
@@ -727,7 +728,7 @@ export default function Review({
                 </Text>
               </Pressable>
             ))}
-          </ScrollView>
+          </KeyboardAwareScrollView>
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             {[null, 5, 4, 3, 2, 1].map(rating => (
               <Pressable
@@ -993,7 +994,7 @@ export default function Review({
             );
           })
         )}
-      </ScrollView>
+      </KeyboardAwareScrollView>
 
       <Pressable
         accessibilityRole="button"
@@ -1075,7 +1076,7 @@ export default function Review({
                       </Text>
                     </View>
                   ) : (
-                    <ScrollView
+                    <KeyboardAwareScrollView
                       keyboardShouldPersistTaps="handled"
                       contentContainerClassName="px-4 py-2"
                     >
@@ -1127,7 +1128,7 @@ export default function Review({
                           No products or combos found.
                         </Text>
                       ) : null}
-                    </ScrollView>
+                    </KeyboardAwareScrollView>
                   )}
                 </View>
               ) : (

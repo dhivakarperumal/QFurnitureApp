@@ -7,11 +7,11 @@ import {
   Pressable,
   Platform,
   RefreshControl,
-  ScrollView,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import KeyboardAwareScrollView from '../../components/KeyboardAwareScrollView';
 import { useAdminAlert } from '../Navigation/AdminAlert';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Calendar, ChevronDown, Eye, Printer, X } from 'lucide-react-native';
@@ -853,7 +853,7 @@ export default function Orders({
 
   return (
     <View className="flex-1 bg-[#F7F8FA]">
-      <ScrollView
+      <KeyboardAwareScrollView
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}
@@ -1082,7 +1082,7 @@ export default function Orders({
             </View>
           </View>
         )}
-      </ScrollView>
+      </KeyboardAwareScrollView>
 
       <Modal
         transparent
@@ -1183,7 +1183,7 @@ export default function Orders({
               </View>
 
               {updateModal ? (
-                <ScrollView
+                <KeyboardAwareScrollView
                   keyboardShouldPersistTaps="handled"
                   showsVerticalScrollIndicator={false}
                   contentContainerClassName="pb-4">
@@ -1282,7 +1282,7 @@ export default function Orders({
                       </Text>
                     </View>
                   )}
-                </ScrollView>
+                </KeyboardAwareScrollView>
               ) : null}
 
               <View className="flex-row border-t border-[#F1F5F9] pt-3">

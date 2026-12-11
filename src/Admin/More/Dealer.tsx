@@ -10,6 +10,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import KeyboardAwareScrollView from '../../components/KeyboardAwareScrollView';
 import { useAdminAlert } from '../Navigation/AdminAlert';
 import {
   Check,
@@ -1266,7 +1267,7 @@ function DealerFormModal({
               <X size={20} color="#475569" />
             </Pressable>
           </View>
-          <ScrollView keyboardShouldPersistTaps="handled">
+          <KeyboardAwareScrollView keyboardShouldPersistTaps="handled">
             {fields.map(([field, label, placeholder]) => (
               <View key={field} className="mb-2">
                 <Text className="mb-1 text-xs font-bold text-[#64748B]">
@@ -1368,7 +1369,7 @@ function DealerFormModal({
                 </Pressable>
               ))}
             </View>
-          </ScrollView>
+          </KeyboardAwareScrollView>
           <View className="mt-2 flex-row">
             <Pressable
               onPress={onClose}
@@ -1599,7 +1600,7 @@ function PaymentModal({
             </View>
             <Pressable onPress={onClose} className="p-2"><X size={20} color="#475569" /></Pressable>
           </View>
-          <ScrollView keyboardShouldPersistTaps="handled">
+          <KeyboardAwareScrollView keyboardShouldPersistTaps="handled">
             <ModalField label="Amount *" value={form.amount} onChangeText={value => onChange('amount', value)} numeric />
             <ModalField label="Payment date * (YYYY-MM-DD)" value={form.paid_at} onChangeText={value => onChange('paid_at', value)} />
             <Text className="mb-2 mt-1 text-xs font-bold text-[#64748B]">Method</Text>
@@ -1616,7 +1617,7 @@ function PaymentModal({
             <ModalField label="Transaction ID" value={form.transaction_id} onChangeText={value => onChange('transaction_id', value)} />
             <ModalField label="Reference number" value={form.reference_number} onChangeText={value => onChange('reference_number', value)} />
             <ModalField label="Notes" value={form.notes} onChangeText={value => onChange('notes', value)} multiline />
-          </ScrollView>
+          </KeyboardAwareScrollView>
           <ModalActions
             saving={saving}
             saveLabel="Record payment"
@@ -1668,7 +1669,7 @@ function CreditNoteModal({
             </View>
             <Pressable onPress={onClose} className="p-2"><X size={20} color="#475569" /></Pressable>
           </View>
-          <ScrollView keyboardShouldPersistTaps="handled">
+          <KeyboardAwareScrollView keyboardShouldPersistTaps="handled">
             <ModalField label="Credit date * (YYYY-MM-DD)" value={form.credit_date} onChangeText={value => onChange(current => ({ ...current, credit_date: value }))} />
             <ModalField label="Reason *" value={form.reason} onChangeText={value => onChange(current => ({ ...current, reason: value }))} />
             {items.map(item => {
@@ -1731,7 +1732,7 @@ function CreditNoteModal({
                 Return value cannot exceed this invoice’s unpaid balance.
               </Text>
             ) : null}
-          </ScrollView>
+          </KeyboardAwareScrollView>
           <ModalActions
             saving={saving}
             saveLabel="Issue credit note"

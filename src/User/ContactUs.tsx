@@ -5,12 +5,12 @@ import {
   Linking,
   Modal,
   Pressable,
-  ScrollView,
   Text,
   TextInput,
   TouchableWithoutFeedback,
   View,
 } from 'react-native';
+import KeyboardAwareScrollView from '../components/KeyboardAwareScrollView';
 import {
   ArrowRight,
   ChevronDown,
@@ -273,7 +273,7 @@ export default function ContactUs() {
   return (
     <>
       <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-        <ScrollView
+        <KeyboardAwareScrollView
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingBottom: 32 }}
@@ -570,7 +570,7 @@ export default function ContactUs() {
             </View>
           </Pressable>
 
-        </ScrollView>
+        </KeyboardAwareScrollView>
       </TouchableWithoutFeedback>
 
       {/* Success modal */}

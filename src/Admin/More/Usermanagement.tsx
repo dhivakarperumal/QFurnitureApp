@@ -16,6 +16,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import KeyboardAwareScrollView from '../../components/KeyboardAwareScrollView';
 import {
   ChevronLeft,
   ChevronRight,
@@ -188,7 +189,7 @@ export default function Usermanagement({
         pageSubtitle={`${users.length} registered accounts`}
         onBackPress={onBackPress}
       />
-      <ScrollView
+      <KeyboardAwareScrollView
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}
@@ -512,7 +513,7 @@ export default function Usermanagement({
             </View>
           </View>
         ) : null}
-      </ScrollView>
+      </KeyboardAwareScrollView>
 
       <Modal
         visible={viewingUser !== null}

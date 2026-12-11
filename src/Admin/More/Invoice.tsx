@@ -8,6 +8,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import KeyboardAwareScrollView from '../../components/KeyboardAwareScrollView';
 import { useAdminAlert } from '../Navigation/AdminAlert';
 import {
   Check,
@@ -890,7 +891,7 @@ export default function Invoice({
           <Text className="mt-3 text-sm text-[#64748B]">Loading invoice data...</Text>
         </View>
       ) : (
-        <ScrollView
+        <KeyboardAwareScrollView
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           scrollEventThrottle={16}
@@ -1245,7 +1246,7 @@ export default function Invoice({
               <Text className="font-bold text-[#1E293B]">{saving ? 'Saving invoice...' : 'Save as draft'}</Text>
             </Pressable>
           </Section>
-        </ScrollView>
+        </KeyboardAwareScrollView>
       )}
 
       <Modal
@@ -1280,7 +1281,7 @@ export default function Invoice({
                 className="ml-2 h-12 flex-1 text-sm text-[#17191C]"
               />
             </View>
-            <ScrollView keyboardShouldPersistTaps="handled">
+            <KeyboardAwareScrollView keyboardShouldPersistTaps="handled">
               {pickerRows.map(row => {
                 const dealerRow = row as Dealer;
                 const productRow = row as Product;
@@ -1316,7 +1317,7 @@ export default function Invoice({
                   No matching {isDealerPicker ? 'dealers' : 'products'}.
                 </Text>
               ) : null}
-            </ScrollView>
+            </KeyboardAwareScrollView>
           </View>
         </View>
       </Modal>

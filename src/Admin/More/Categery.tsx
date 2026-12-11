@@ -2,14 +2,16 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   Image,
+  KeyboardAvoidingView,
   Modal,
   Pressable,
+  Platform,
   RefreshControl,
-  ScrollView,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import KeyboardAwareScrollView from '../../components/KeyboardAwareScrollView';
 import { useAdminAlert } from '../Navigation/AdminAlert';
 import {
   LayoutGrid,
@@ -232,7 +234,7 @@ export default function Categery({
           pageSubtitle={`${categories.length} furniture categories`}
           onBackPress={onBackPress}
         />
-        <ScrollView
+        <KeyboardAwareScrollView
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           scrollEventThrottle={16}
@@ -367,15 +369,21 @@ export default function Categery({
               })}
             </View>
           )}
-        </ScrollView>
+        </KeyboardAwareScrollView>
 
         <Modal
           visible={categoryForm.catId !== ''}
           transparent
           animationType="fade"
           onRequestClose={() => setCategoryForm(current => ({ ...current, catId: '' }))}>
-          <View className="flex-1 justify-center bg-black/60 px-5">
-            <View className="rounded-[20px] bg-white p-5">
+          <KeyboardAvoidingView
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+            className="flex-1 justify-center bg-black/60 px-5"
+          >
+            <KeyboardAwareScrollView
+              keyboardShouldPersistTaps="handled"
+              className="max-h-[90%] rounded-[20px] bg-white p-5"
+            >
               <View className="mb-4 flex-row items-center justify-between">
                 <Text className="text-[17px] font-black text-[#17191C]">
                   {editingCategory ? 'Edit Category' : 'Add Category'}
@@ -443,8 +451,8 @@ export default function Categery({
                   </Text>
                 )}
               </Pressable>
-            </View>
-          </View>
+            </KeyboardAwareScrollView>
+          </KeyboardAvoidingView>
         </Modal>
     </View>
   );

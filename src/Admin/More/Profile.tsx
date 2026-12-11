@@ -7,12 +7,12 @@ import {
   Platform,
   Pressable,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import KeyboardAwareScrollView from '../../components/KeyboardAwareScrollView';
 import { useAdminAlert } from '../Navigation/AdminAlert';
 import {
   CalendarDays,
@@ -591,7 +591,7 @@ export default function Profile({
         pageSubtitle="Your account details"
         onBackPress={onBackPress}
       />
-      <ScrollView
+      <KeyboardAwareScrollView
         showsVerticalScrollIndicator={false}
         contentContainerClassName="px-4 pb-[255px]"
         style={{ paddingTop: insets.top + 72 }}
@@ -823,7 +823,7 @@ export default function Profile({
             </Pressable>
           </>
         ) : null}
-      </ScrollView>
+      </KeyboardAwareScrollView>
 
       <Modal
         visible={editVisible}
@@ -861,7 +861,7 @@ export default function Profile({
                   <X size={17} color="#64748B" />
                 </Pressable>
               </View>
-              <ScrollView
+              <KeyboardAwareScrollView
                 keyboardShouldPersistTaps="always"
                 keyboardDismissMode={
                   Platform.OS === 'ios' ? 'interactive' : 'on-drag'
@@ -912,7 +912,7 @@ export default function Profile({
                   Address details are managed separately from your account
                   profile.
                 </Text>
-              </ScrollView>
+              </KeyboardAwareScrollView>
               <View
                 className="flex-row justify-end border-t border-[#E2E8F0] bg-[#F8FAFC] px-5 pt-4"
                 style={{ paddingBottom: Math.max(insets.bottom, 12) }}
@@ -986,7 +986,7 @@ export default function Profile({
                   <X size={17} color="#64748B" />
                 </Pressable>
               </View>
-              <ScrollView
+              <KeyboardAwareScrollView
                 keyboardShouldPersistTaps="always"
                 keyboardDismissMode={
                   Platform.OS === 'ios' ? 'interactive' : 'on-drag'
@@ -1069,7 +1069,7 @@ export default function Profile({
                   placeholder="PIN code"
                   keyboardType="number-pad"
                 />
-              </ScrollView>
+              </KeyboardAwareScrollView>
               <View
                 className="flex-row justify-end border-t border-[#E2E8F0] bg-[#F8FAFC] px-5 pt-4"
                 style={{ paddingBottom: Math.max(insets.bottom, 12) }}
@@ -1141,7 +1141,7 @@ export default function Profile({
                   <X size={17} color="#64748B" />
                 </Pressable>
               </View>
-              <ScrollView
+              <KeyboardAwareScrollView
                 keyboardShouldPersistTaps="always"
                 keyboardDismissMode={
                   Platform.OS === 'ios' ? 'interactive' : 'on-drag'
@@ -1190,7 +1190,7 @@ export default function Profile({
                   Use 8–72 characters with an uppercase letter, a number, and a
                   special character.
                 </Text>
-              </ScrollView>
+              </KeyboardAwareScrollView>
               <View
                 className="flex-row justify-end border-t border-[#E2E8F0] bg-[#F8FAFC] px-5 pt-4"
                 style={{ paddingBottom: Math.max(insets.bottom, 12) }}

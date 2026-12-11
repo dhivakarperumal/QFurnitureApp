@@ -2,11 +2,11 @@ import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
-  ScrollView,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import KeyboardAwareScrollView from '../../components/KeyboardAwareScrollView';
 import { Check, CheckCircle2, Eye, EyeOff, KeyRound } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import api from '../../api';
@@ -146,7 +146,7 @@ export default function SetPasswordScreen({ onBack }: SetPasswordScreenProps) {
 
   return (
     <View className="flex-1 bg-[#FCFAF7]">
-      <ScrollView
+      <KeyboardAwareScrollView
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: Math.max(insets.bottom + 65, 100) }}
@@ -236,7 +236,7 @@ export default function SetPasswordScreen({ onBack }: SetPasswordScreenProps) {
             </Text>
           </Pressable>
         </View>
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </View>
   );
 }

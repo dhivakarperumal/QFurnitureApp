@@ -8,6 +8,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import KeyboardAwareScrollView from '../../components/KeyboardAwareScrollView';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import api, { API_BASE_URL } from '../../api';
 import TopHeader from '../Navigation/TopHeader';
@@ -195,7 +196,7 @@ export default function OrdersDetails({ order, onBack }: Props) {
         pageSubtitle={formatDate(details.created_at)}
         onBackPress={onBack}
       />
-      <ScrollView
+      <KeyboardAwareScrollView
         showsVerticalScrollIndicator={false}
         contentContainerClassName="px-4 pb-[255px]"
         style={{ paddingTop: insets.top + 72 }}>
@@ -333,7 +334,7 @@ export default function OrdersDetails({ order, onBack }: Props) {
             {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text className="text-[12px] font-black text-white">Update Status</Text>}
           </Pressable>
         </View>
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </View>
   );
 }
