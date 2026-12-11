@@ -230,6 +230,12 @@ const getStock = (item: {
   stock?: number | string;
 }) => toNumber(item.available_stock ?? item.total_stock ?? item.stock);
 
+const isOutOfStock = (product: CatalogProduct) =>
+  getStock(product) <= 0 ||
+  String(product.status ?? '')
+    .trim()
+    .toLowerCase() === 'out of stock';
+
 const getPrice = (item: {
   selling_price?: number | string;
   offer_price?: number | string;
@@ -465,24 +471,31 @@ export default function CreateBill({
 
   const filteredProducts = useMemo(() => {
     const query = search.trim().toLowerCase();
-    return products.filter(product => {
-      const active =
-        String(product.status ?? 'Active').toLowerCase() === 'active';
-      const matchesSearch =
-        !query ||
-        `${product.name} ${product.product_code ?? ''}`
-          .toLowerCase()
-          .includes(query);
-      const matchesCategory =
-        !selectedCategory || product.category === selectedCategory;
-      return (
-        active &&
-        getStock(product) > 0 &&
-        product.product_type !== 'Combo Product' &&
-        matchesSearch &&
-        matchesCategory
+    return products
+      .filter(product => {
+        const status = String(product.status ?? 'Active')
+          .trim()
+          .toLowerCase();
+        const availableForBilling =
+          status === 'active' || status === 'out of stock';
+        const matchesSearch =
+          !query ||
+          `${product.name} ${product.product_code ?? ''}`
+            .toLowerCase()
+            .includes(query);
+        const matchesCategory =
+          !selectedCategory || product.category === selectedCategory;
+        return (
+          availableForBilling &&
+          product.product_type !== 'Combo Product' &&
+          matchesSearch &&
+          matchesCategory
+        );
+      })
+      .sort(
+        (left, right) =>
+          Number(isOutOfStock(left)) - Number(isOutOfStock(right)),
       );
-    });
   }, [products, search, selectedCategory]);
 
   const filteredCombos = useMemo(() => {
@@ -1014,6 +1027,7 @@ export default function CreateBill({
             ) : visibleProducts.length || visibleCombos.length ? (
               <View className="mb-3 flex-row flex-wrap justify-between">
                 {visibleProducts.map(product => {
+                  const outOfStock = isOutOfStock(product);
                   const quantity = cart
                     .filter(item => item.product_id === product.id)
                     .reduce((sum, item) => sum + item.quantity, 0);
@@ -1037,7 +1051,10 @@ export default function CreateBill({
                       <Pressable
                         accessibilityRole="button"
                         accessibilityLabel={`Choose options for ${product.name}`}
+                        accessibilityState={{ disabled: outOfStock }}
+                        disabled={outOfStock}
                         onPress={() => addProduct(product)}
+                        className={outOfStock ? 'opacity-70' : ''}
                       >
                         {imageUri ? (
                           <Image
@@ -1052,6 +1069,15 @@ export default function CreateBill({
                           </View>
                         )}
                         <View className="p-2.5">
+                          {outOfStock ? (
+                            <Text className="mb-1 text-[8px] font-black uppercase text-red-600">
+                              Out of stock
+                            </Text>
+                          ) : (
+                            <Text className="mb-1 text-[8px] font-semibold text-emerald-700">
+                              In stock · {getStock(product)}
+                            </Text>
+                          )}
                           <Text
                             numberOfLines={2}
                             className="min-h-[32px] text-[10px] font-bold text-[#334155]"
@@ -1074,6 +1100,7 @@ export default function CreateBill({
                         </Text>
                         <QuantityControl
                           quantity={quantity}
+                          disabled={outOfStock}
                           onAdd={() => addProduct(product)}
                           onDecrease={() => {
                             const line = [...cart]
@@ -1728,12 +1755,16 @@ function QuantityControl({
   quantity,
   onAdd,
   onDecrease,
+  disabled = false,
 }: {
   quantity: number;
   onAdd: () => void;
   onDecrease: () => void;
+  disabled?: boolean;
 }) {
-  return quantity === 0 ? (
+  return disabled && quantity === 0 ? (
+    <Text className="text-[8px] font-bold text-red-600">Out of stock</Text>
+  ) : quantity === 0 ? (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel="Add item"
@@ -1758,8 +1789,9 @@ function QuantityControl({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Increase quantity"
+        disabled={disabled}
         onPress={onAdd}
-        className="h-[25px] w-[25px] items-center justify-center"
+        className="h-[25px] w-[25px] items-center justify-center disabled:opacity-40"
       >
         <Plus size={12} color="#9A3412" />
       </Pressable>
