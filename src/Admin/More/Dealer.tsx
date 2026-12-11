@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Modal,
   Pressable,
   RefreshControl,
@@ -11,6 +10,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useAdminAlert } from '../Navigation/AdminAlert';
 import {
   Check,
   ChevronLeft,
@@ -342,6 +342,7 @@ export default function Dealer({
   onCreateInvoice,
 }: DealerProps) {
   const insets = useSafeAreaInsets();
+  const showAdminAlert = useAdminAlert();
   const addDealerFabPosition = useMemo(
     () => ({ bottom: Math.max(insets.bottom, 12) + 16 }),
     [insets.bottom],
@@ -434,18 +435,18 @@ export default function Dealer({
 
   const saveDealer = async () => {
     if (!dealerForm.name.trim()) {
-      Alert.alert('Name required', 'Enter the dealer name.');
+      showAdminAlert('Name required', 'Enter the dealer name.');
       return;
     }
     if (!dealerForm.mobile.trim()) {
-      Alert.alert('Phone required', 'Enter a dealer phone number.');
+      showAdminAlert('Phone required', 'Enter a dealer phone number.');
       return;
     }
     if (
       toNumber(dealerForm.opening_balance) < 0 ||
       toNumber(dealerForm.credit_limit) < 0
     ) {
-      Alert.alert(
+      showAdminAlert(
         'Invalid amount',
         'Opening balance and credit limit cannot be negative.',
       );
@@ -467,7 +468,7 @@ export default function Dealer({
         });
       }
       setModalOpen(false);
-      Alert.alert(
+      showAdminAlert(
         editingDealer ? 'Dealer updated' : 'Dealer added',
         editingDealer
           ? 'Dealer details have been updated.'
@@ -476,7 +477,7 @@ export default function Dealer({
       await loadDealers(true);
     } catch (error: unknown) {
       if (__DEV__) console.warn('[Dealers] Could not save dealer:', error);
-      Alert.alert('Save failed', getErrorMessage(error, 'Dealer could not be saved.'));
+      showAdminAlert('Save failed', getErrorMessage(error, 'Dealer could not be saved.'));
     } finally {
       setSavingDealer(false);
     }
@@ -496,7 +497,7 @@ export default function Dealer({
     } catch (error: unknown) {
       if (requestId !== profileRequestId.current) return;
       if (__DEV__) console.warn('[Dealers] Could not load dealer history:', error);
-      Alert.alert(
+      showAdminAlert(
         'History unavailable',
         getErrorMessage(error, 'Could not load dealer history.'),
       );
@@ -506,7 +507,7 @@ export default function Dealer({
   };
 
   const removeDealer = (dealer: Dealer) => {
-    Alert.alert(
+    showAdminAlert(
       'Delete dealer?',
       `Delete ${dealer.name}? This action cannot be undone.`,
       [
@@ -517,11 +518,11 @@ export default function Dealer({
           onPress: async () => {
             try {
               await api.delete(`/dealers/${dealer.id}`);
-              Alert.alert('Dealer deleted', 'The dealer was removed.');
+              showAdminAlert('Dealer deleted', 'The dealer was removed.');
               await loadDealers(true);
             } catch (error: unknown) {
               if (__DEV__) console.warn('[Dealers] Could not delete dealer:', error);
-              Alert.alert(
+              showAdminAlert(
                 'Delete failed',
                 getErrorMessage(error, 'Dealer could not be deleted.'),
               );
@@ -588,7 +589,7 @@ export default function Dealer({
         copy: true,
       });
       if (savedFiles[0].error) throw new Error(savedFiles[0].error);
-      Alert.alert(
+      showAdminAlert(
         'CSV ready',
         `${savedFiles[0].name || fileName} was saved successfully.`,
       );
@@ -600,7 +601,7 @@ export default function Dealer({
         return;
       }
       if (__DEV__) console.warn('[Dealers] Export failed:', error);
-      Alert.alert('Export failed', getErrorMessage(error, 'Dealer export failed.'));
+      showAdminAlert('Export failed', getErrorMessage(error, 'Dealer export failed.'));
     } finally {
       if (tempPath) {
         try {
@@ -629,7 +630,7 @@ export default function Dealer({
       amount <= 0 ||
       amount > toNumber(paymentInvoice.balance_due)
     ) {
-      Alert.alert(
+      showAdminAlert(
         'Invalid amount',
         'Enter a payment amount within the remaining balance.',
       );
@@ -643,12 +644,12 @@ export default function Dealer({
       });
       setPaymentInvoice(null);
       setPaymentForm(initialPaymentForm());
-      Alert.alert('Payment recorded', 'The dealer payment was recorded.');
+      showAdminAlert('Payment recorded', 'The dealer payment was recorded.');
       if (profile) await openProfile(profile);
       await loadDealers(true);
     } catch (error: unknown) {
       if (__DEV__) console.warn('[Dealers] Payment recording failed:', error);
-      Alert.alert(
+      showAdminAlert(
         'Payment failed',
         getErrorMessage(error, 'Payment could not be recorded.'),
       );
@@ -669,7 +670,7 @@ export default function Dealer({
       setCreditForm(initialCreditForm());
     } catch (error: unknown) {
       if (__DEV__) console.warn('[Dealers] Could not load invoice items:', error);
-      Alert.alert(
+      showAdminAlert(
         'Return unavailable',
         getErrorMessage(error, 'Invoice items could not be loaded.'),
       );
@@ -679,7 +680,7 @@ export default function Dealer({
   const saveCreditNote = async () => {
     if (!creditInvoice) return;
     if (!creditForm.reason.trim()) {
-      Alert.alert('Reason required', 'Enter a reason for the credit note.');
+      showAdminAlert('Reason required', 'Enter a reason for the credit note.');
       return;
     }
     const items = Object.entries(creditForm.quantities)
@@ -690,7 +691,7 @@ export default function Dealer({
         stock_disposition: creditForm.dispositions[invoiceItemId] || 'pending',
       }));
     if (!items.length) {
-      Alert.alert(
+      showAdminAlert(
         'Quantity required',
         'Choose at least one product quantity to return.',
       );
@@ -705,12 +706,12 @@ export default function Dealer({
         items,
       });
       setCreditInvoice(null);
-      Alert.alert('Credit note issued', 'The dealer balance has been updated.');
+      showAdminAlert('Credit note issued', 'The dealer balance has been updated.');
       if (profile) await openProfile(profile);
       await loadDealers(true);
     } catch (error: unknown) {
       if (__DEV__) console.warn('[Dealers] Credit note creation failed:', error);
-      Alert.alert(
+      showAdminAlert(
         'Credit note failed',
         getErrorMessage(error, 'Credit note could not be issued.'),
       );
@@ -720,7 +721,7 @@ export default function Dealer({
   };
 
   const finalizeInvoice = (invoice: Invoice) => {
-    Alert.alert(
+    showAdminAlert(
       'Finalize invoice?',
       `Finalize ${invoice.invoice_number}? This validates and deducts its products from available stock.`,
       [
@@ -730,7 +731,7 @@ export default function Dealer({
           onPress: async () => {
             try {
               await api.post(`/invoices/${invoice.id}/finalize`);
-              Alert.alert(
+              showAdminAlert(
                 'Invoice finalized',
                 'Invoice finalized and stock updated.',
               );
@@ -738,7 +739,7 @@ export default function Dealer({
               await loadDealers(true);
             } catch (error: unknown) {
               if (__DEV__) console.warn('[Dealers] Invoice finalization failed:', error);
-              Alert.alert(
+              showAdminAlert(
                 'Finalize failed',
                 getErrorMessage(error, 'Invoice could not be finalized.'),
               );
@@ -752,7 +753,7 @@ export default function Dealer({
   const cancelInvoice = async () => {
     if (!cancelInvoiceTarget) return;
     if (!cancelReason.trim()) {
-      Alert.alert('Reason required', 'Enter a cancellation reason.');
+      showAdminAlert('Reason required', 'Enter a cancellation reason.');
       return;
     }
     setCancelSaving(true);
@@ -762,12 +763,12 @@ export default function Dealer({
       });
       setCancelInvoiceTarget(null);
       setCancelReason('');
-      Alert.alert('Invoice cancelled', 'Inventory has been updated.');
+      showAdminAlert('Invoice cancelled', 'Inventory has been updated.');
       if (profile) await openProfile(profile);
       await loadDealers(true);
     } catch (error: unknown) {
       if (__DEV__) console.warn('[Dealers] Invoice cancellation failed:', error);
-      Alert.alert(
+      showAdminAlert(
         'Cancellation failed',
         getErrorMessage(error, 'Invoice could not be cancelled.'),
       );
@@ -817,7 +818,7 @@ export default function Dealer({
       await RNPrint.print({ html });
     } catch (error: unknown) {
       if (__DEV__) console.warn('[Dealers] Invoice print failed:', error);
-      Alert.alert(
+      showAdminAlert(
         'Print unavailable',
         getErrorMessage(error, 'Invoice could not be loaded for printing.'),
       );

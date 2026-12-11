@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Image,
   KeyboardAvoidingView,
   Modal,
@@ -15,6 +14,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useAdminAlert } from '../Navigation/AdminAlert';
 import {
   AlertCircle,
   Boxes,
@@ -224,6 +224,7 @@ export default function StockDetails({
   onScrollVisibilityChange,
 }: StockDetailsProps) {
   const insets = useSafeAreaInsets();
+  const showAdminAlert = useAdminAlert();
   const lastScrollY = useRef(0);
   const requestId = useRef(0);
   const lastRefreshKey = useRef(0);
@@ -360,7 +361,7 @@ export default function StockDetails({
               error,
             );
           }
-          Alert.alert(
+          showAdminAlert(
             'Settings unavailable',
             getErrorMessage(error, 'Could not load negative stock settings.'),
           );
@@ -372,7 +373,7 @@ export default function StockDetails({
     return () => {
       active = false;
     };
-  }, []);
+  }, [showAdminAlert]);
 
   const updateNegativeStockSetting = async (enabled: boolean) => {
     setSavingSetting(true);
@@ -386,7 +387,7 @@ export default function StockDetails({
       if (__DEV__) {
         console.warn('[StockDetails] Could not update stock settings:', error);
       }
-      Alert.alert(
+      showAdminAlert(
         'Update failed',
         getErrorMessage(error, 'Could not update negative stock settings.'),
       );
@@ -414,7 +415,7 @@ export default function StockDetails({
         console.warn('[StockDetails] Could not load product details:', error);
       }
       setSelectedProduct(null);
-      Alert.alert(
+      showAdminAlert(
         'Could not open stock update',
         getErrorMessage(error, 'Could not load detailed stock data.'),
       );
@@ -477,7 +478,7 @@ export default function StockDetails({
     }
 
     if (!Number.isSafeInteger(addedStock) || addedStock <= 0) {
-      Alert.alert(
+      showAdminAlert(
         'Quantity required',
         'Enter a whole quantity greater than zero.',
       );
@@ -500,12 +501,12 @@ export default function StockDetails({
       });
       setSelectedProduct(null);
       setRefreshKey(value => value + 1);
-      Alert.alert('Stock updated', 'Product stock was updated successfully.');
+      showAdminAlert('Stock updated', 'Product stock was updated successfully.');
     } catch (error: unknown) {
       if (__DEV__) {
         console.warn('[StockDetails] Could not save product stock:', error);
       }
-      Alert.alert(
+      showAdminAlert(
         'Stock update failed',
         getErrorMessage(error, 'Could not update product stock.'),
       );

@@ -8,7 +8,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   BackHandler,
   StatusBar,
   useColorScheme,
@@ -159,7 +158,7 @@ function AppContent() {
       setShowWelcome(false);
     } catch (error) {
       if (__DEV__) console.warn('[App] Could not save welcome status:', error);
-      Alert.alert(
+      showAdminAlert(
         'Could not save welcome status',
         'You can continue now, but this welcome screen may appear again next time.',
         [

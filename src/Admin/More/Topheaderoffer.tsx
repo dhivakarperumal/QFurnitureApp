@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -14,6 +13,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useAdminAlert } from '../Navigation/AdminAlert';
 import {
   BadgeCheck,
   CircleAlert,
@@ -130,6 +130,7 @@ const errorMessage = (error: unknown, fallback: string) => {
 
 export default function Topheaderoffer({ onBackPress }: Props) {
   const insets = useSafeAreaInsets();
+  const showAdminAlert = useAdminAlert();
   const addOfferFabPosition = useMemo(
     () => ({ bottom: Math.max(insets.bottom, 12) + 16 }),
     [insets.bottom],
@@ -224,7 +225,7 @@ export default function Topheaderoffer({ onBackPress }: Props) {
   const saveOffer = async () => {
     const percentage = Number(form.offer_percentage);
     if (!form.title.trim()) {
-      Alert.alert('Title required', 'Enter a title for this offer.');
+      showAdminAlert('Title required', 'Enter a title for this offer.');
       return;
     }
     if (
@@ -233,7 +234,7 @@ export default function Topheaderoffer({ onBackPress }: Props) {
       percentage < 0 ||
       percentage > 100
     ) {
-      Alert.alert('Invalid percentage', 'Offer percentage must be between 0 and 100.');
+      showAdminAlert('Invalid percentage', 'Offer percentage must be between 0 and 100.');
       return;
     }
 
@@ -252,13 +253,13 @@ export default function Topheaderoffer({ onBackPress }: Props) {
       }
       setFormOpen(false);
       await fetchOffers();
-      Alert.alert(
+      showAdminAlert(
         activeOffer ? 'Offer updated' : 'Offer created',
         activeOffer ? 'The offer has been updated.' : 'The offer has been created.',
       );
     } catch (error: unknown) {
       if (__DEV__) console.warn('[Topheaderoffer] Could not save offer:', error);
-      Alert.alert('Could not save offer', errorMessage(error, 'Could not save this offer.'));
+      showAdminAlert('Could not save offer', errorMessage(error, 'Could not save this offer.'));
     } finally {
       setSaving(false);
     }
@@ -285,7 +286,7 @@ export default function Topheaderoffer({ onBackPress }: Props) {
         ),
       );
       if (__DEV__) console.warn('[Topheaderoffer] Could not update header offer:', error);
-      Alert.alert(
+      showAdminAlert(
         'Could not update header visibility',
         errorMessage(error, `Could not update "${offer.title || 'offer'}".`),
       );
@@ -299,7 +300,7 @@ export default function Topheaderoffer({ onBackPress }: Props) {
   };
 
   const deleteOffer = (offer: Offer) => {
-    Alert.alert(
+    showAdminAlert(
       'Delete offer?',
       `Delete "${offer.title || 'this offer'}"? This cannot be undone.`,
       [
@@ -314,7 +315,7 @@ export default function Topheaderoffer({ onBackPress }: Props) {
               setOffers(current => current.filter(item => item.id !== offer.id));
             } catch (error: unknown) {
               if (__DEV__) console.warn('[Topheaderoffer] Could not delete offer:', error);
-              Alert.alert(
+              showAdminAlert(
                 'Could not delete offer',
                 errorMessage(error, 'Could not delete this offer.'),
               );

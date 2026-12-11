@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Alert,
   ActivityIndicator,
   Image,
   KeyboardAvoidingView,
@@ -15,6 +14,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useAdminAlert } from '../Navigation/AdminAlert';
 import {
   ImagePlus,
   Link as LinkIcon,
@@ -178,6 +178,7 @@ const loadErrorMessage = (error: unknown, fallback: string) => {
 
 export default function BannerScreen({ onBackPress }: Props) {
   const insets = useSafeAreaInsets();
+  const showAdminAlert = useAdminAlert();
   const addBannerFabPosition = React.useMemo(
     () => ({ bottom: Math.max(insets.bottom, 12) + 16 }),
     [insets.bottom],
@@ -292,12 +293,12 @@ export default function BannerScreen({ onBackPress }: Props) {
       });
     } catch (error: unknown) {
       if (__DEV__) console.warn('[Banner] Image selection failed:', error);
-      Alert.alert('Image unavailable', loadErrorMessage(error, 'Could not open the photo library.'));
+      showAdminAlert('Image unavailable', loadErrorMessage(error, 'Could not open the photo library.'));
       return;
     }
     if (result.didCancel) return;
     if (result.errorCode) {
-      Alert.alert(
+      showAdminAlert(
         'Image unavailable',
         result.errorMessage || 'Could not open the photo library.',
       );
@@ -306,16 +307,16 @@ export default function BannerScreen({ onBackPress }: Props) {
 
     const asset = result.assets?.[0];
     if (!asset?.uri) {
-      Alert.alert('Image unavailable', 'No image was selected.');
+      showAdminAlert('Image unavailable', 'No image was selected.');
       return;
     }
     if (asset.fileSize && asset.fileSize > 8 * 1024 * 1024) {
-      Alert.alert('Image too large', 'Each banner image must be 8 MB or smaller.');
+      showAdminAlert('Image too large', 'Each banner image must be 8 MB or smaller.');
       return;
     }
     const mimeType = asset.type || 'image/jpeg';
     if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(mimeType)) {
-      Alert.alert('Unsupported image', 'Choose a JPG, PNG, WEBP, or GIF image.');
+      showAdminAlert('Unsupported image', 'Choose a JPG, PNG, WEBP, or GIF image.');
       return;
     }
 
@@ -349,11 +350,11 @@ export default function BannerScreen({ onBackPress }: Props) {
 
   const saveBanner = async () => {
     if (!bannerForm.title.trim()) {
-      Alert.alert('Headline required', 'Add a headline for this promotion.');
+      showAdminAlert('Headline required', 'Add a headline for this promotion.');
       return;
     }
     if (!bannerForm.desktop_image) {
-      Alert.alert('Desktop image required', 'Add a desktop banner image.');
+      showAdminAlert('Desktop image required', 'Add a desktop banner image.');
       return;
     }
     if (
@@ -361,7 +362,7 @@ export default function BannerScreen({ onBackPress }: Props) {
         link => !link.label.trim() || !link.url.trim(),
       )
     ) {
-      Alert.alert(
+      showAdminAlert(
         'Destination incomplete',
         'Add a label and destination URL for each link.',
       );
@@ -408,7 +409,7 @@ export default function BannerScreen({ onBackPress }: Props) {
           : [savedBanner, ...current],
       );
       setBannerModalOpen(false);
-      Alert.alert(
+      showAdminAlert(
         activeBanner ? 'Banner updated' : 'Banner created',
         activeBanner
           ? 'Your promotion banner has been updated.'
@@ -416,7 +417,7 @@ export default function BannerScreen({ onBackPress }: Props) {
       );
     } catch (error: unknown) {
       if (__DEV__) console.warn('[Banner] Could not save banner:', error);
-      Alert.alert(
+      showAdminAlert(
         'Could not save banner',
         loadErrorMessage(error, 'Could not save this promotion.'),
       );
@@ -426,7 +427,7 @@ export default function BannerScreen({ onBackPress }: Props) {
   };
 
   const deleteBanner = (banner: Banner) => {
-    Alert.alert(
+    showAdminAlert(
       'Delete banner?',
       `Delete "${banner.title || banner.name || 'this banner'}"?`,
       [
@@ -445,7 +446,7 @@ export default function BannerScreen({ onBackPress }: Props) {
               if (__DEV__) {
                 console.warn('[Banner] Could not delete banner:', error);
               }
-              Alert.alert(
+              showAdminAlert(
                 'Could not delete banner',
                 loadErrorMessage(error, 'Could not delete this promotion.'),
               );

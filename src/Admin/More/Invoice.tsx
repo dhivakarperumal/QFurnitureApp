@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Modal,
   Pressable,
   ScrollView,
@@ -9,6 +8,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useAdminAlert } from '../Navigation/AdminAlert';
 import {
   Check,
   ChevronDown,
@@ -266,6 +266,7 @@ export default function Invoice({
   initialDealerId,
 }: InvoiceProps) {
   const insets = useSafeAreaInsets();
+  const showAdminAlert = useAdminAlert();
   const lastScrollY = useRef(0);
   const [dealers, setDealers] = useState<Dealer[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -431,7 +432,7 @@ export default function Invoice({
 
   const addProduct = (product: Product) => {
     if (items.some(item => String(item.product_id) === String(product.id))) {
-      Alert.alert('Already added', 'This product is already on the invoice.');
+      showAdminAlert('Already added', 'This product is already on the invoice.');
       return;
     }
     const data = productData(product);
@@ -484,7 +485,7 @@ export default function Invoice({
       if (savedFiles[0].error) {
         throw new Error(savedFiles[0].error);
       }
-      Alert.alert('File ready', `${savedFiles[0].name || fileName} was saved.`);
+      showAdminAlert('File ready', `${savedFiles[0].name || fileName} was saved.`);
     } finally {
       try {
         await unlink(tempPath);
@@ -515,13 +516,13 @@ export default function Invoice({
         copy: true,
       });
       if (savedFiles[0].error) throw new Error(savedFiles[0].error);
-      Alert.alert(
+      showAdminAlert(
         'Template ready',
         `${savedFiles[0].name || 'The template'} was saved.`,
       );
     } catch (error: unknown) {
       const message = getExportError(error, 'Could not download the import template.');
-      if (message) Alert.alert('Template download failed', message);
+      if (message) showAdminAlert('Template download failed', message);
     } finally {
       if (tempPath) {
         try {
@@ -540,20 +541,20 @@ export default function Invoice({
       });
       const extension = file.name?.split('.').pop()?.toLowerCase();
       if (!file.name || !['csv', 'xlsx'].includes(extension || '')) {
-        Alert.alert('Unsupported file', 'Choose an .xlsx or .csv file.');
+        showAdminAlert('Unsupported file', 'Choose an .xlsx or .csv file.');
         return;
       }
       setImportFile(file);
       setImportPreview(null);
     } catch (error: unknown) {
       const message = getExportError(error, 'Could not open the document picker.');
-      if (message) Alert.alert('File unavailable', message);
+      if (message) showAdminAlert('File unavailable', message);
     }
   };
 
   const previewProductsImport = async () => {
     if (!importFile) {
-      Alert.alert('File required', 'Choose an Excel or CSV file first.');
+      showAdminAlert('File required', 'Choose an Excel or CSV file first.');
       return;
     }
     setPreviewingImport(true);
@@ -579,7 +580,7 @@ export default function Invoice({
       setImportPreview(response.data);
     } catch (error: unknown) {
       if (__DEV__) console.warn('[Invoice] Import preview failed:', error);
-      Alert.alert(
+      showAdminAlert(
         'Import preview failed',
         errorMessage(error, 'Could not preview this file.'),
       );
@@ -627,7 +628,7 @@ export default function Invoice({
       });
       if (!additions.length) {
         setImportPreview(null);
-        Alert.alert(
+        showAdminAlert(
           'No products added',
           'No new matched products could be added to this invoice.',
         );
@@ -636,13 +637,13 @@ export default function Invoice({
       setItems(current => [...current, ...additions]);
       setImportPreview(null);
       setImportFile(null);
-      Alert.alert(
+      showAdminAlert(
         'Products added',
         `${additions.length} product${additions.length === 1 ? '' : 's'} added to the invoice.`,
       );
     } catch (error: unknown) {
       if (__DEV__) console.warn('[Invoice] Import confirmation failed:', error);
-      Alert.alert(
+      showAdminAlert(
         'Import failed',
         errorMessage(error, 'Could not confirm this import.'),
       );
@@ -773,7 +774,7 @@ export default function Invoice({
       );
     } catch (error: unknown) {
       const message = getExportError(error, 'Could not export invoice products.');
-      if (message) Alert.alert('Export failed', message);
+      if (message) showAdminAlert('Export failed', message);
     } finally {
       setExporting(null);
     }
@@ -781,31 +782,31 @@ export default function Invoice({
 
   const submit = async (isDraft: boolean) => {
     if (!isValidDate(form.invoice_date)) {
-      Alert.alert('Invoice date required', 'Enter a valid invoice date (YYYY-MM-DD).');
+      showAdminAlert('Invoice date required', 'Enter a valid invoice date (YYYY-MM-DD).');
       return;
     }
     if (form.due_date && !isValidDate(form.due_date)) {
-      Alert.alert('Invalid due date', 'Enter the due date as YYYY-MM-DD.');
+      showAdminAlert('Invalid due date', 'Enter the due date as YYYY-MM-DD.');
       return;
     }
     if (form.due_date && form.due_date < form.invoice_date) {
-      Alert.alert('Invalid due date', 'The due date cannot be before the invoice date.');
+      showAdminAlert('Invalid due date', 'The due date cannot be before the invoice date.');
       return;
     }
     if (!dealer) {
-      Alert.alert('Dealer required', 'Select an active dealer.');
+      showAdminAlert('Dealer required', 'Select an active dealer.');
       return;
     }
     if (!items.length) {
-      Alert.alert('Products required', 'Add at least one product to the invoice.');
+      showAdminAlert('Products required', 'Add at least one product to the invoice.');
       return;
     }
     if (!form.seller_state.trim() || !form.place_of_supply.trim()) {
-      Alert.alert('State required', 'Enter the seller state and place of supply.');
+      showAdminAlert('State required', 'Enter the seller state and place of supply.');
       return;
     }
     if (!isDraft && insufficientItems.length) {
-      Alert.alert(
+      showAdminAlert(
         'Insufficient stock',
         `Not enough stock for ${insufficientItems.map(item => item.product.name).join(', ')}.`,
       );
@@ -813,7 +814,7 @@ export default function Invoice({
     }
     const amountReceived = Math.max(0, toNumber(form.amount_received));
     if (!isDraft && amountReceived > totals.grandTotal) {
-      Alert.alert('Payment too high', 'Payment cannot exceed the invoice total.');
+      showAdminAlert('Payment too high', 'Payment cannot exceed the invoice total.');
       return;
     }
 
@@ -845,7 +846,7 @@ export default function Invoice({
           }),
         ),
       });
-      Alert.alert(
+      showAdminAlert(
         isDraft ? 'Draft saved' : 'Invoice created',
         isDraft
           ? 'Invoice draft saved successfully.'
@@ -854,7 +855,7 @@ export default function Invoice({
       );
     } catch (error: unknown) {
       if (__DEV__) console.warn('[Invoice] Could not save invoice:', error);
-      Alert.alert(
+      showAdminAlert(
         'Save failed',
         errorMessage(error, 'Invoice could not be created.'),
       );

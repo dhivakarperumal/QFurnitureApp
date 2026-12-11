@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Modal,
   Pressable,
   RefreshControl,
@@ -10,6 +9,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useAdminAlert } from '../Navigation/AdminAlert';
 import {
   CalendarDays,
   ChevronDown,
@@ -283,6 +283,7 @@ function ChoiceModal({
 
 export default function Report({ onBackPress }: Props) {
   const insets = useSafeAreaInsets();
+  const showAdminAlert = useAdminAlert();
   const requestId = useRef(0);
   const [reportType, setReportType] = useState<ReportType>('sales');
   const [period, setPeriod] = useState<Period>('this-month');
@@ -541,7 +542,7 @@ export default function Report({ onBackPress }: Props) {
 
   const printReport = async () => {
     if (!filteredRows.length) {
-      Alert.alert('No report data', 'There are no filtered rows to print.');
+      showAdminAlert('No report data', 'There are no filtered rows to print.');
       return;
     }
     const columns = Object.keys(filteredRows[0]);
@@ -571,7 +572,7 @@ export default function Report({ onBackPress }: Props) {
     try {
       await RNPrint.print({ html });
     } catch (printError: unknown) {
-      Alert.alert(
+      showAdminAlert(
         'Print unavailable',
         getErrorMessage(printError, 'Unable to print this report.'),
       );
@@ -580,7 +581,7 @@ export default function Report({ onBackPress }: Props) {
 
   const exportExcel = async () => {
     if (!filteredRows.length) {
-      Alert.alert('No report data', 'There are no filtered rows to export.');
+      showAdminAlert('No report data', 'There are no filtered rows to export.');
       return;
     }
 
@@ -649,7 +650,7 @@ export default function Report({ onBackPress }: Props) {
       if (savedFile.error) {
         throw new Error(savedFile.error);
       }
-      Alert.alert(
+      showAdminAlert(
         'Excel report ready',
         `${savedFile.name || fileName} was saved successfully.`,
       );
@@ -660,7 +661,7 @@ export default function Report({ onBackPress }: Props) {
       ) {
         return;
       }
-      Alert.alert(
+      showAdminAlert(
         'Excel export failed',
         getErrorMessage(exportError, 'Unable to save the Excel report.'),
       );

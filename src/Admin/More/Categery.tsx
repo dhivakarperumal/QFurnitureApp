@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Image,
   Modal,
   Pressable,
@@ -11,6 +10,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useAdminAlert } from '../Navigation/AdminAlert';
 import {
   LayoutGrid,
   Pencil,
@@ -52,6 +52,7 @@ export default function Categery({
   onBackPress,
 }: CategeryProps) {
   const insets = useSafeAreaInsets();
+  const showAdminAlert = useAdminAlert();
   const lastScrollY = useRef(0);
   const hasLoadedCategories = useRef(false);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -135,7 +136,7 @@ export default function Categery({
   const saveCategory = async () => {
     const name = categoryForm.name.trim();
     if (!name) {
-      Alert.alert('Category name required', 'Enter a name for this category.');
+      showAdminAlert('Category name required', 'Enter a name for this category.');
       return;
     }
 
@@ -187,14 +188,14 @@ export default function Categery({
         typeof error.message === 'string'
           ? error.message
           : 'Unable to save this category.';
-      Alert.alert('Save failed', message);
+      showAdminAlert('Save failed', message);
     } finally {
       setSavingCategory(false);
     }
   };
 
   const deleteCategory = (category: Category) => {
-    Alert.alert(
+    showAdminAlert(
       'Delete category?',
       `Delete ${category.name}? This cannot be undone.`,
       [
@@ -216,7 +217,7 @@ export default function Categery({
                 typeof error.message === 'string'
                   ? error.message
                   : 'Unable to delete this category.';
-              Alert.alert('Delete failed', message);
+              showAdminAlert('Delete failed', message);
             }
           },
         },

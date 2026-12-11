@@ -1,13 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   RefreshControl,
   ScrollView,
   Switch,
   Text,
   View,
 } from 'react-native';
+import { useAdminAlert } from './AdminAlert';
 import { ReceiptText, ShieldCheck, Store } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import api, {
@@ -38,6 +38,7 @@ const errorMessage = (error: unknown, fallback: string) =>
 
 export default function DrawerSettings({ onBackPress }: Props) {
   const insets = useSafeAreaInsets();
+  const showAdminAlert = useAdminAlert();
   const hasLoaded = useRef(false);
   const [gst, setGst] = useState<GstSettings | null>(null);
   const [allowNegativeStock, setAllowNegativeStock] = useState(false);
@@ -105,7 +106,7 @@ export default function DrawerSettings({ onBackPress }: Props) {
           saveError,
         );
       }
-      Alert.alert(
+      showAdminAlert(
         'Update failed',
         errorMessage(saveError, 'Could not update stock settings.'),
       );

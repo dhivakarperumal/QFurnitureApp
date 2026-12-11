@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Image,
   KeyboardAvoidingView,
   Linking,
@@ -15,6 +14,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useAdminAlert } from '../Navigation/AdminAlert';
 import {
   pick,
   types as documentTypes,
@@ -211,6 +211,7 @@ const imageFileName = (asset: Asset, extension: string) =>
 
 export default function Youtuble({ onBackPress }: Props) {
   const insets = useSafeAreaInsets();
+  const showAdminAlert = useAdminAlert();
   const addVideoFabPosition = useMemo(
     () => ({ bottom: Math.max(insets.bottom, 12) + 16 }),
     [insets.bottom],
@@ -326,7 +327,7 @@ export default function Youtuble({ onBackPress }: Props) {
       setFormOpen(true);
     } catch (error: unknown) {
       if (__DEV__) console.warn('[Youtuble] Could not generate video ID:', error);
-      Alert.alert(
+      showAdminAlert(
         'Could not start video',
         getErrorMessage(error, 'Could not generate a Video ID.'),
       );
@@ -374,7 +375,7 @@ export default function Youtuble({ onBackPress }: Props) {
       });
     } catch (error: unknown) {
       if (__DEV__) console.warn('[Youtuble] Image picker failed:', error);
-      Alert.alert(
+      showAdminAlert(
         'Image unavailable',
         getErrorMessage(error, 'Could not open the photo library.'),
       );
@@ -382,7 +383,7 @@ export default function Youtuble({ onBackPress }: Props) {
     }
     if (result.didCancel) return;
     if (result.errorCode) {
-      Alert.alert(
+      showAdminAlert(
         'Image unavailable',
         result.errorMessage || 'Could not open the photo library.',
       );
@@ -390,16 +391,16 @@ export default function Youtuble({ onBackPress }: Props) {
     }
     const asset = result.assets?.[0];
     if (!asset?.uri) {
-      Alert.alert('Image unavailable', 'No thumbnail was selected.');
+      showAdminAlert('Image unavailable', 'No thumbnail was selected.');
       return;
     }
     if (asset.fileSize && asset.fileSize > 3 * 1024 * 1024) {
-      Alert.alert('Image too large', 'Thumbnail image must be 3 MB or smaller.');
+      showAdminAlert('Image too large', 'Thumbnail image must be 3 MB or smaller.');
       return;
     }
     const mimeType = asset.type || 'image/jpeg';
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(mimeType)) {
-      Alert.alert('Unsupported image', 'Choose a PNG, JPEG, or WEBP image.');
+      showAdminAlert('Unsupported image', 'Choose a PNG, JPEG, or WEBP image.');
       return;
     }
 
@@ -430,7 +431,7 @@ export default function Youtuble({ onBackPress }: Props) {
       clearValidationError('thumbnail_image');
     } catch (error: unknown) {
       if (__DEV__) console.warn('[Youtuble] Could not upload thumbnail:', error);
-      Alert.alert(
+      showAdminAlert(
         'Could not upload thumbnail',
         getErrorMessage(error, 'Could not upload the thumbnail image.'),
       );
@@ -449,7 +450,7 @@ export default function Youtuble({ onBackPress }: Props) {
       });
     } catch (error: unknown) {
       if (__DEV__) console.warn('[Youtuble] Video picker failed:', error);
-      Alert.alert(
+      showAdminAlert(
         'Video unavailable',
         getErrorMessage(error, 'Could not open the media library.'),
       );
@@ -457,7 +458,7 @@ export default function Youtuble({ onBackPress }: Props) {
     }
     if (result.didCancel) return;
     if (result.errorCode) {
-      Alert.alert(
+      showAdminAlert(
         'Video unavailable',
         result.errorMessage || 'Could not open the media library.',
       );
@@ -465,7 +466,7 @@ export default function Youtuble({ onBackPress }: Props) {
     }
     const asset = result.assets?.[0];
     if (!asset?.uri) {
-      Alert.alert('Video unavailable', 'No video was selected.');
+      showAdminAlert('Video unavailable', 'No video was selected.');
       return;
     }
     const fileNameExtension = asset.fileName?.includes('.')
@@ -479,11 +480,11 @@ export default function Youtuble({ onBackPress }: Props) {
         'video/webm': 'webm',
       }[asset.type || ''] ?? '');
     if (!extension || !['mp4', 'mov', 'webm'].includes(extension)) {
-      Alert.alert('Unsupported video', 'Choose an MP4, MOV, or WebM video.');
+      showAdminAlert('Unsupported video', 'Choose an MP4, MOV, or WebM video.');
       return;
     }
     if (asset.fileSize && asset.fileSize > 200 * 1024 * 1024) {
-      Alert.alert('Video too large', 'Video files must be 200 MB or smaller.');
+      showAdminAlert('Video too large', 'Video files must be 200 MB or smaller.');
       return;
     }
     setSelectedVideoFile({
@@ -521,14 +522,14 @@ export default function Youtuble({ onBackPress }: Props) {
         return;
       }
       if (__DEV__) console.warn('[Youtuble] Document picker failed:', error);
-      Alert.alert(
+      showAdminAlert(
         'Documents unavailable',
         getErrorMessage(error, 'Could not open the document picker.'),
       );
       return;
     }
     if (selectedFiles.length > 4 - form.documents.length) {
-      Alert.alert('Too many documents', 'You can attach up to 4 documents.');
+      showAdminAlert('Too many documents', 'You can attach up to 4 documents.');
       return;
     }
     const invalidFile = selectedFiles.find(file => {
@@ -542,7 +543,7 @@ export default function Youtuble({ onBackPress }: Props) {
       );
     });
     if (invalidFile) {
-      Alert.alert(
+      showAdminAlert(
         'Unsupported document',
         `${invalidFile.name || 'This file'}: use PDF, Word, Excel, RTF, or text files up to 1 MB each.`,
       );
@@ -579,7 +580,7 @@ export default function Youtuble({ onBackPress }: Props) {
       }));
     } catch (error: unknown) {
       if (__DEV__) console.warn('[Youtuble] Could not upload documents:', error);
-      Alert.alert(
+      showAdminAlert(
         'Could not upload documents',
         getErrorMessage(error, 'Could not upload the selected documents.'),
       );
@@ -637,7 +638,7 @@ export default function Youtuble({ onBackPress }: Props) {
     }
     if (Object.keys(errors).length) {
       setValidationErrors(errors);
-      Alert.alert(
+      showAdminAlert(
         'Check required fields',
         Object.values(errors).join('\n'),
       );
@@ -715,7 +716,7 @@ export default function Youtuble({ onBackPress }: Props) {
       setForm(createEmptyVideo());
       setSelectedVideoFile(null);
       setEditingVideoId(null);
-      Alert.alert(
+      showAdminAlert(
         editingVideoId ? 'Video updated' : 'Video added',
         editingVideoId
           ? 'YouTube video updated successfully.'
@@ -723,7 +724,7 @@ export default function Youtuble({ onBackPress }: Props) {
       );
     } catch (error: unknown) {
       if (__DEV__) console.warn('[Youtuble] Could not save video:', error);
-      Alert.alert(
+      showAdminAlert(
         'Could not save video',
         getErrorMessage(error, 'Could not save this video.'),
       );
@@ -734,7 +735,7 @@ export default function Youtuble({ onBackPress }: Props) {
   };
 
   const deleteVideo = (video: VideoRecord) => {
-    Alert.alert(
+    showAdminAlert(
       'Delete video?',
       `Delete "${video.title}"? This cannot be undone.`,
       [
@@ -751,7 +752,7 @@ export default function Youtuble({ onBackPress }: Props) {
               );
             } catch (error: unknown) {
               if (__DEV__) console.warn('[Youtuble] Could not delete video:', error);
-              Alert.alert(
+              showAdminAlert(
                 'Could not delete video',
                 getErrorMessage(error, 'Could not delete this video.'),
               );
@@ -769,7 +770,7 @@ export default function Youtuble({ onBackPress }: Props) {
       await Linking.openURL(url);
     } catch (error: unknown) {
       if (__DEV__) console.warn('[Youtuble] Could not open link:', error);
-      Alert.alert(
+      showAdminAlert(
         'Could not open link',
         getErrorMessage(error, fallback),
       );

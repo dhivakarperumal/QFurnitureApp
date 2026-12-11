@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Alert,
   ActivityIndicator,
   Image,
   KeyboardAvoidingView,
@@ -13,6 +12,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useAdminAlert } from '../Navigation/AdminAlert';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Calendar, ChevronDown, Eye, Printer, X } from 'lucide-react-native';
 import RNPrint from 'react-native-print';
@@ -462,6 +462,7 @@ export default function Orders({
   onScrollVisibilityChange,
 }: OrdersProps) {
   const insets = useSafeAreaInsets();
+  const showAdminAlert = useAdminAlert();
   const lastScrollY = useRef(0);
   const hasLoadedOrders = useRef(false);
   const [orders, setOrders] = useState<Order[]>([]);
@@ -653,7 +654,7 @@ export default function Orders({
     const updateData: Record<string, string> = { status };
     if (status === 'Shipping') {
       if (!tracking.trim() || !courier.trim()) {
-        Alert.alert(
+        showAdminAlert(
           'Shipping details required',
           'Enter both a tracking number and courier name.',
         );
@@ -664,7 +665,7 @@ export default function Orders({
       updateData.shipped_at = new Date().toISOString();
     } else if (status === 'Cancelled') {
       if (!reason.trim()) {
-        Alert.alert('Reason required', 'Please enter a cancellation reason.');
+        showAdminAlert('Reason required', 'Please enter a cancellation reason.');
         return;
       }
       updateData.cancellation_reason = reason.trim();
@@ -696,7 +697,7 @@ export default function Orders({
       });
     } catch (error: unknown) {
       if (__DEV__) console.warn('[Orders] Could not print invoice:', error);
-      Alert.alert('Invoice unavailable', getPrintableError(error));
+      showAdminAlert('Invoice unavailable', getPrintableError(error));
     } finally {
       setPrintingOrderId(null);
     }

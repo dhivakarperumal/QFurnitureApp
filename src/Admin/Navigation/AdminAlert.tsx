@@ -21,12 +21,14 @@ type AdminAlertData = {
   title: string;
   message?: string;
   buttons: AdminAlertButton[];
+  cancelable: boolean;
 };
 
 type ShowAdminAlert = (
   title: string,
   message?: string,
   buttons?: AdminAlertButton[],
+  options?: { cancelable?: boolean },
 ) => void;
 
 const AdminAlertContext = createContext<ShowAdminAlert | null>(null);
@@ -39,11 +41,12 @@ export function AdminAlertProvider({
   const [alert, setAlert] = useState<AdminAlertData | null>(null);
 
   const showAlert = useCallback<ShowAdminAlert>(
-    (title, message, buttons) => {
+    (title, message, buttons, options) => {
       setAlert({
         title,
         message,
         buttons: buttons?.length ? buttons : [{ text: 'OK' }],
+        cancelable: options?.cancelable ?? true,
       });
     },
     [],
@@ -58,7 +61,9 @@ export function AdminAlertProvider({
         visible={alert !== null}
         transparent
         animationType="fade"
-        onRequestClose={dismissAlert}>
+        onRequestClose={() => {
+          if (alert?.cancelable !== false) dismissAlert();
+        }}>
         <View className="flex-1 justify-center bg-black/45 px-6">
           {alert ? (
             <View className="rounded-[24px] border border-[#F6D4B2] bg-[#FFFCF8] p-5 shadow-2xl">

@@ -4,7 +4,6 @@ import DateTimePicker, {
 } from '@react-native-community/datetimepicker';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -16,6 +15,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useAdminAlert } from '../Navigation/AdminAlert';
 import {
   BadgeCheck,
   CalendarDays,
@@ -192,6 +192,7 @@ const labelForScope = (scope?: CouponScope) =>
 
 export default function Coupens({ onBackPress }: Props) {
   const insets = useSafeAreaInsets();
+  const showAdminAlert = useAdminAlert();
   const addCouponFabPosition = useMemo(
     () => ({ bottom: Math.max(insets.bottom, 12) + 16 }),
     [insets.bottom],
@@ -486,14 +487,14 @@ export default function Coupens({ onBackPress }: Props) {
       ? Number(form.usage_limit_global)
       : null;
     if (!/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(form.code.trim())) {
-      Alert.alert(
+      showAdminAlert(
         'Invalid coupon code',
         'Use letters, numbers, underscores, or hyphens; start with a letter or number.',
       );
       return;
     }
     if (!form.name.trim()) {
-      Alert.alert('Name required', 'Enter a name for this coupon.');
+      showAdminAlert('Name required', 'Enter a name for this coupon.');
       return;
     }
     if (
@@ -501,7 +502,7 @@ export default function Coupens({ onBackPress }: Props) {
       discount <= 0 ||
       (form.discount_type === 'percentage' && discount > 100)
     ) {
-      Alert.alert(
+      showAdminAlert(
         'Invalid discount',
         form.discount_type === 'percentage'
           ? 'Percentage discount must be greater than 0 and no more than 100.'
@@ -510,7 +511,7 @@ export default function Coupens({ onBackPress }: Props) {
       return;
     }
     if (!form.start_date || !form.expiry_date) {
-      Alert.alert('Dates required', 'Enter both the start and expiry date/time.');
+      showAdminAlert('Dates required', 'Enter both the start and expiry date/time.');
       return;
     }
     const startTime = new Date(form.start_date).getTime();
@@ -520,7 +521,7 @@ export default function Coupens({ onBackPress }: Props) {
       Number.isNaN(expiryTime) ||
       expiryTime <= startTime
     ) {
-      Alert.alert(
+      showAdminAlert(
         'Invalid dates',
         'Enter valid dates, and make the expiry later than the start.',
       );
@@ -534,7 +535,7 @@ export default function Coupens({ onBackPress }: Props) {
       (globalLimit !== null &&
         (!Number.isInteger(globalLimit) || globalLimit < 1))
     ) {
-      Alert.alert(
+      showAdminAlert(
         'Invalid usage limits',
         'Minimum order value must be 0 or higher. Usage limits must be positive whole numbers.',
       );
@@ -546,7 +547,7 @@ export default function Coupens({ onBackPress }: Props) {
       (form.coupon_scope === 'specific_categories' &&
         form.applicable_category_ids.length === 0)
     ) {
-      Alert.alert(
+      showAdminAlert(
         'Selection required',
         'Select at least one product or category for this coupon.',
       );
@@ -567,7 +568,7 @@ export default function Coupens({ onBackPress }: Props) {
       setFormOpen(false);
       setCurrentCoupon(null);
       await fetchCoupons();
-      Alert.alert(
+      showAdminAlert(
         currentCoupon ? 'Coupon updated' : 'Coupon created',
         currentCoupon
           ? 'Coupon updated successfully.'
@@ -575,7 +576,7 @@ export default function Coupens({ onBackPress }: Props) {
       );
     } catch (error: unknown) {
       if (__DEV__) console.warn('[Coupens] Could not save coupon:', error);
-      Alert.alert(
+      showAdminAlert(
         'Could not save coupon',
         errorMessage(error, 'Could not save this coupon.'),
       );
@@ -585,7 +586,7 @@ export default function Coupens({ onBackPress }: Props) {
   };
 
   const handleDelete = (coupon: Coupon) => {
-    Alert.alert(
+    showAdminAlert(
       'Delete coupon?',
       `Delete coupon "${coupon.code}"? This cannot be undone.`,
       [
@@ -618,7 +619,7 @@ export default function Coupens({ onBackPress }: Props) {
               );
             } catch (error: unknown) {
               if (__DEV__) console.warn('[Coupens] Could not delete coupon:', error);
-              Alert.alert(
+              showAdminAlert(
                 'Could not delete coupon',
                 errorMessage(error, 'Could not delete this coupon.'),
               );

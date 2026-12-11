@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Image,
   KeyboardAvoidingView,
   Modal,
@@ -14,6 +13,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useAdminAlert } from '../Navigation/AdminAlert';
 import {
   AlertCircle,
   Boxes,
@@ -240,6 +240,7 @@ export default function Review({
   onScrollVisibilityChange,
 }: ReviewsProps) {
   const insets = useSafeAreaInsets();
+  const showAdminAlert = useAdminAlert();
   const addReviewFabPosition = useMemo(
     () => ({ bottom: Math.max(insets.bottom, 12) + 16 }),
     [insets.bottom],
@@ -375,10 +376,10 @@ export default function Review({
     try {
       await api.put(`/reviews/admin/${review.id}/status`, { status });
       setRefreshKey(value => value + 1);
-      Alert.alert('Review updated', `Review marked ${status.toLowerCase()}.`);
+      showAdminAlert('Review updated', `Review marked ${status.toLowerCase()}.`);
     } catch (error: unknown) {
       if (__DEV__) console.warn('[Review] Could not update status:', error);
-      Alert.alert(
+      showAdminAlert(
         'Update failed',
         getErrorMessage(error, 'Could not update this review.'),
       );
@@ -388,7 +389,7 @@ export default function Review({
   };
 
   const deleteReview = (review: ReviewRecord) => {
-    Alert.alert('Delete review?', 'This review will be permanently removed.', [
+    showAdminAlert('Delete review?', 'This review will be permanently removed.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
@@ -401,7 +402,7 @@ export default function Review({
           } catch (error: unknown) {
             if (__DEV__)
               console.warn('[Review] Could not delete review:', error);
-            Alert.alert(
+            showAdminAlert(
               'Delete failed',
               getErrorMessage(error, 'Could not delete this review.'),
             );
@@ -421,11 +422,11 @@ export default function Review({
   const sendReply = async (review: ReviewRecord) => {
     const reply = replyText.trim();
     if (!reply) {
-      Alert.alert('Reply required', 'Enter a reply before sending.');
+      showAdminAlert('Reply required', 'Enter a reply before sending.');
       return;
     }
     if (reply.length > 5000) {
-      Alert.alert('Reply too long', 'Keep the reply under 5,000 characters.');
+      showAdminAlert('Reply too long', 'Keep the reply under 5,000 characters.');
       return;
     }
     setBusyReviewId(review.id);
@@ -436,10 +437,10 @@ export default function Review({
       setActiveReplyId(null);
       setReplyText('');
       setRefreshKey(value => value + 1);
-      Alert.alert('Reply sent', 'Your response was added to the review.');
+      showAdminAlert('Reply sent', 'Your response was added to the review.');
     } catch (error: unknown) {
       if (__DEV__) console.warn('[Review] Could not send reply:', error);
-      Alert.alert(
+      showAdminAlert(
         'Reply failed',
         getErrorMessage(error, 'Could not send this reply.'),
       );
@@ -458,7 +459,7 @@ export default function Review({
       });
     } catch (error: unknown) {
       if (__DEV__) console.warn('[Review] Photo selection failed:', error);
-      Alert.alert(
+      showAdminAlert(
         'Photo unavailable',
         getErrorMessage(error, 'Could not open the photo library.'),
       );
@@ -466,7 +467,7 @@ export default function Review({
     }
     if (pickerResult.didCancel) return;
     if (pickerResult.errorCode) {
-      Alert.alert(
+      showAdminAlert(
         'Photo unavailable',
         pickerResult.errorMessage || 'Could not open the photo library.',
       );
@@ -474,18 +475,18 @@ export default function Review({
     }
     const asset = pickerResult.assets?.[0];
     if (!asset?.uri) {
-      Alert.alert('Photo unavailable', 'No photo was selected.');
+      showAdminAlert('Photo unavailable', 'No photo was selected.');
       return;
     }
     if (asset.fileSize && asset.fileSize > 5 * 1024 * 1024) {
-      Alert.alert('Photo too large', 'Choose an image smaller than 5 MB.');
+      showAdminAlert('Photo too large', 'Choose an image smaller than 5 MB.');
       return;
     }
     const mimeType = asset.type || 'image/jpeg';
     if (
       !['image/jpeg', 'image/png', 'image/gif', 'image/webp'].includes(mimeType)
     ) {
-      Alert.alert(
+      showAdminAlert(
         'Unsupported photo',
         'Choose a JPG, PNG, GIF, or WEBP image.',
       );
@@ -514,7 +515,7 @@ export default function Review({
       }));
     } catch (error: unknown) {
       if (__DEV__) console.warn('[Review] Image upload failed:', error);
-      Alert.alert(
+      showAdminAlert(
         'Upload failed',
         getErrorMessage(error, 'Could not upload this review image.'),
       );
@@ -541,14 +542,14 @@ export default function Review({
       !userName ||
       !comment
     ) {
-      Alert.alert(
+      showAdminAlert(
         'Required information',
         'Select one product or combo and enter the customer name and review.',
       );
       return;
     }
     if (userEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(userEmail)) {
-      Alert.alert('Invalid email', 'Enter a valid customer email address.');
+      showAdminAlert('Invalid email', 'Enter a valid customer email address.');
       return;
     }
     setSubmitting(true);
@@ -565,10 +566,10 @@ export default function Review({
       });
       closeAddModal();
       setRefreshKey(value => value + 1);
-      Alert.alert('Review added', 'The review was created successfully.');
+      showAdminAlert('Review added', 'The review was created successfully.');
     } catch (error: unknown) {
       if (__DEV__) console.warn('[Review] Could not create review:', error);
-      Alert.alert(
+      showAdminAlert(
         'Create failed',
         getErrorMessage(error, 'Could not create this review.'),
       );

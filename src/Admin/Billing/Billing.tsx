@@ -7,7 +7,6 @@ import React, {
 } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -15,6 +14,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useAdminAlert } from '../Navigation/AdminAlert';
 import {
   ChevronLeft,
   ChevronRight,
@@ -145,6 +145,7 @@ export default function Billing({
   onScrollVisibilityChange,
 }: BillingProps) {
   const insets = useSafeAreaInsets();
+  const showAdminAlert = useAdminAlert();
   const lastScrollY = useRef(0);
   const hasLoadedInvoices = useRef(false);
   const [invoices, setInvoices] = useState<BillingInvoice[]>([]);
@@ -256,7 +257,7 @@ export default function Billing({
       });
     } catch (error: unknown) {
       if (__DEV__) console.warn('[Billing] Could not print invoice:', error);
-      Alert.alert(
+      showAdminAlert(
         'Print unavailable',
         getErrorMessage(error, 'Could not print this invoice.'),
       );

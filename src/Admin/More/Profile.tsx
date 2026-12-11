@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Image,
   KeyboardAvoidingView,
   Modal,
@@ -14,6 +13,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useAdminAlert } from '../Navigation/AdminAlert';
 import {
   CalendarDays,
   Camera,
@@ -200,6 +200,7 @@ export default function Profile({
   onScrollVisibilityChange,
 }: ProfileProps) {
   const insets = useSafeAreaInsets();
+  const showAdminAlert = useAdminAlert();
   const lastScrollY = useRef(0);
   const editVisibleRef = useRef(false);
   const hasLoadedProfile = useRef(false);
@@ -322,14 +323,14 @@ export default function Profile({
       is_default: true,
     };
     if (body.customer_name.length < 2) {
-      Alert.alert(
+      showAdminAlert(
         'Name required',
         'Enter the recipient name for this address.',
       );
       return;
     }
     if (body.customer_phone.length < 6 || body.customer_phone.length > 32) {
-      Alert.alert('Phone required', 'Enter a valid address contact number.');
+      showAdminAlert('Phone required', 'Enter a valid address contact number.');
       return;
     }
     if (
@@ -339,7 +340,7 @@ export default function Profile({
       !body.country ||
       !body.zip_code
     ) {
-      Alert.alert(
+      showAdminAlert(
         'Address incomplete',
         'Enter the street, city, state, country, and PIN code.',
       );
@@ -353,10 +354,10 @@ export default function Profile({
         : await api.post<UserAddress>('/users/me/addresses', body);
       setAddress(response.data);
       setAddressVisible(false);
-      Alert.alert('Address saved', 'Your default address has been updated.');
+      showAdminAlert('Address saved', 'Your default address has been updated.');
     } catch (error: unknown) {
       if (__DEV__) console.warn('[Profile] Address update failed:', error);
-      Alert.alert(
+      showAdminAlert(
         'Address update failed',
         getErrorMessage(error, 'Could not save your address.'),
       );
@@ -371,19 +372,19 @@ export default function Profile({
     const phone = form.phone.trim();
     const dateOfBirth = form.date_of_birth.trim();
     if (name.length < 2) {
-      Alert.alert('Name required', 'Enter a name with at least 2 characters.');
+      showAdminAlert('Name required', 'Enter a name with at least 2 characters.');
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      Alert.alert('Email required', 'Enter a valid email address.');
+      showAdminAlert('Email required', 'Enter a valid email address.');
       return;
     }
     if (phone && (phone.length < 6 || phone.length > 32)) {
-      Alert.alert('Phone number invalid', 'Enter a valid phone number.');
+      showAdminAlert('Phone number invalid', 'Enter a valid phone number.');
       return;
     }
     if (dateOfBirth && !/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth)) {
-      Alert.alert('Date format', 'Enter your date of birth as YYYY-MM-DD.');
+      showAdminAlert('Date format', 'Enter your date of birth as YYYY-MM-DD.');
       return;
     }
 
@@ -413,16 +414,16 @@ export default function Profile({
             storageError,
           );
         }
-        Alert.alert(
+        showAdminAlert(
           'Profile saved',
           'Your profile was updated, but the local account display could not be refreshed.',
         );
         return;
       }
-      Alert.alert('Profile updated', 'Your profile has been saved.');
+      showAdminAlert('Profile updated', 'Your profile has been saved.');
     } catch (error: unknown) {
       if (__DEV__) console.warn('[Profile] Profile update failed:', error);
-      Alert.alert(
+      showAdminAlert(
         'Update failed',
         getErrorMessage(error, 'Could not save your profile.'),
       );
@@ -434,11 +435,11 @@ export default function Profile({
   const changePassword = async () => {
     const { currentPassword, newPassword, confirmPassword } = passwordForm;
     if (!currentPassword.trim()) {
-      Alert.alert('Current password required', 'Enter your current password.');
+      showAdminAlert('Current password required', 'Enter your current password.');
       return;
     }
     if (newPassword.length < 8 || newPassword.length > 72) {
-      Alert.alert(
+      showAdminAlert(
         'Password requirements',
         'Your new password must be between 8 and 72 characters.',
       );
@@ -449,14 +450,14 @@ export default function Profile({
       !/\d/.test(newPassword) ||
       !/[^A-Za-z0-9]/.test(newPassword)
     ) {
-      Alert.alert(
+      showAdminAlert(
         'Password requirements',
         'Include an uppercase letter, a number, and a special character.',
       );
       return;
     }
     if (newPassword !== confirmPassword) {
-      Alert.alert('Passwords do not match', 'Re-enter the same new password.');
+      showAdminAlert('Passwords do not match', 'Re-enter the same new password.');
       return;
     }
 
@@ -468,10 +469,10 @@ export default function Profile({
       });
       setPasswordVisible(false);
       setPasswordForm(initialPassword);
-      Alert.alert('Password updated', 'Your password has been changed.');
+      showAdminAlert('Password updated', 'Your password has been changed.');
     } catch (error: unknown) {
       if (__DEV__) console.warn('[Profile] Password update failed:', error);
-      Alert.alert(
+      showAdminAlert(
         'Password update failed',
         getErrorMessage(error, 'Could not change your password.'),
       );
@@ -491,7 +492,7 @@ export default function Profile({
       });
     } catch (error: unknown) {
       if (__DEV__) console.warn('[Profile] Photo selection failed:', error);
-      Alert.alert(
+      showAdminAlert(
         'Photo unavailable',
         getErrorMessage(error, 'Could not open the photo library.'),
       );
@@ -499,7 +500,7 @@ export default function Profile({
     }
     if (result.didCancel) return;
     if (result.errorCode) {
-      Alert.alert(
+      showAdminAlert(
         'Photo unavailable',
         result.errorMessage || 'Could not open the photo library.',
       );
@@ -507,11 +508,11 @@ export default function Profile({
     }
     const asset = result.assets?.[0];
     if (!asset?.uri) {
-      Alert.alert('Photo unavailable', 'No photo was selected.');
+      showAdminAlert('Photo unavailable', 'No photo was selected.');
       return;
     }
     if (asset.fileSize && asset.fileSize > 5 * 1024 * 1024) {
-      Alert.alert('Photo too large', 'Choose an image smaller than 5 MB.');
+      showAdminAlert('Photo too large', 'Choose an image smaller than 5 MB.');
       return;
     }
     const allowedTypes = new Set([
@@ -522,7 +523,7 @@ export default function Profile({
     ]);
     const mimeType = asset.type || 'image/jpeg';
     if (!allowedTypes.has(mimeType)) {
-      Alert.alert(
+      showAdminAlert(
         'Unsupported photo',
         'Choose a JPG, PNG, GIF, or WEBP image.',
       );
@@ -557,16 +558,16 @@ export default function Profile({
             storageError,
           );
         }
-        Alert.alert(
+        showAdminAlert(
           'Photo uploaded',
           'Your photo was updated, but the local account display could not be refreshed.',
         );
         return;
       }
-      Alert.alert('Photo updated', 'Your profile photo has been changed.');
+      showAdminAlert('Photo updated', 'Your profile photo has been changed.');
     } catch (error: unknown) {
       if (__DEV__) console.warn('[Profile] Photo upload failed:', error);
-      Alert.alert(
+      showAdminAlert(
         'Upload failed',
         getErrorMessage(error, 'Could not upload your profile photo.'),
       );
