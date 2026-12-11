@@ -34,6 +34,7 @@ import {
   mediaUrl,
   parseImages,
   productCategory,
+  sortInStockFirst,
 } from './utils';
 
 type DetailItem = StoreProduct & {
@@ -280,17 +281,20 @@ export default function ItemDetails({
   const relatedCardWidth = Math.min(258, Math.floor((width - 64) / 2));
   const relatedItems =
     itemType === 'product'
-      ? relatedProducts
-          .filter(
-            product =>
-              !relatedProductIds.has(String(product.id)) &&
-              !relatedProductIds.has(String(product.product_id)),
-          )
-          .filter(product =>
-            currentCategory
-              ? productCategory(product).trim().toLowerCase() === currentCategory
-              : true,
-          )
+      ? sortInStockFirst(
+          relatedProducts
+            .filter(
+              product =>
+                !relatedProductIds.has(String(product.id)) &&
+                !relatedProductIds.has(String(product.product_id)),
+            )
+            .filter(product =>
+              currentCategory
+                ? productCategory(product).trim().toLowerCase() ===
+                  currentCategory
+                : true,
+            ),
+        )
           .slice(0, 6)
       : [];
   const handleBuyNow = () => {

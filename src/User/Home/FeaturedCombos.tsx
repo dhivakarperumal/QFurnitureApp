@@ -11,6 +11,7 @@ import api from '../../api';
 import ProductCard from '../ProductCard';
 import { SkeletonList } from '../Skeletons';
 import type { StoreProduct } from '../types';
+import { isCustomerCatalogItem, sortInStockFirst } from '../utils';
 import { useAutoSwiper } from './useAutoSwiper';
 import {
   fetchCachedApiData,
@@ -103,7 +104,7 @@ export default function FeaturedCombos({
           COMBOS_CACHE_KEY,
           async force => {
             const { data } = await api.get<CombosResponse>('/combos', {
-              params: { page: 1, limit: 100, status: 'Active' },
+              params: { page: 1, limit: 100, status: 'All' },
               headers: force ? { 'Cache-Control': 'no-store' } : undefined,
             });
             if (!Array.isArray(data?.combos)) {
@@ -116,8 +117,12 @@ export default function FeaturedCombos({
           forceRefresh,
         );
 
-        const featuredCombos = allCombos.filter(
-          combo => combo.featured === true || combo.featured === 1,
+        const featuredCombos = sortInStockFirst(
+          allCombos.filter(
+            combo =>
+              isCustomerCatalogItem(combo) &&
+              (combo.featured === true || combo.featured === 1),
+          ),
         );
         if (active) setCombos(featuredCombos.slice(0, 5));
       } catch (requestError) {

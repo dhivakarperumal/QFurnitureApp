@@ -4,6 +4,7 @@ import ProductCard from './ProductCard';
 import { SkeletonList } from './Skeletons';
 import api from '../api';
 import type { StoreCombo, StoreProduct } from './types';
+import { isCustomerCatalogItem, sortInStockFirst } from './utils';
 import {
   fetchCachedApiData,
   getCachedApiData,
@@ -74,7 +75,7 @@ export default function ComboOffers({
           COMBOS_CACHE_KEY,
           async force => {
             const { data } = await api.get<CombosResponse>('/combos', {
-              params: { page: 1, limit: 100, status: 'Active' },
+              params: { page: 1, limit: 100, status: 'All' },
               headers: force ? { 'Cache-Control': 'no-store' } : undefined,
             });
             if (!Array.isArray(data?.combos)) {
@@ -88,18 +89,21 @@ export default function ComboOffers({
         );
 
         const today = new Date().toISOString().slice(0, 10);
-        const availableCombos = allCombos.filter(combo => {
-          if (combo.offer_product === false || combo.offer_product === 0) {
-            return false;
-          }
-          if (combo.offer_start_date && combo.offer_start_date > today) {
-            return false;
-          }
-          if (combo.offer_end_date && combo.offer_end_date < today) {
-            return false;
-          }
-          return true;
-        });
+        const availableCombos = sortInStockFirst(
+          allCombos.filter(combo => {
+            if (!isCustomerCatalogItem(combo)) return false;
+            if (combo.offer_product === false || combo.offer_product === 0) {
+              return false;
+            }
+            if (combo.offer_start_date && combo.offer_start_date > today) {
+              return false;
+            }
+            if (combo.offer_end_date && combo.offer_end_date < today) {
+              return false;
+            }
+            return true;
+          }),
+        );
         if (active) setCombos(availableCombos);
       } catch (requestError) {
         console.error('Could not load combo offers:', requestError);

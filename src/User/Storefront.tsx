@@ -34,7 +34,11 @@ import type {
   StoreProduct,
   StoreTab,
 } from './types';
-import { productCategory } from './utils';
+import {
+  isCustomerCatalogItem,
+  productCategory,
+  sortInStockFirst,
+} from './utils';
 import AccountScreen, { type AccountSubScreen } from './Account/AccountScreen';
 import ProfileScreen from './Account/ProfileScreen';
 import AddressesScreen from './Account/AddressesScreen';
@@ -300,10 +304,12 @@ export default function Storefront({
 
           return {
             categories: categoriesResponse.data,
-            products: productsResponse.data.products.filter(
-              product =>
-                product.status === 'Active' &&
-                product.product_type !== 'Combo Product',
+            products: sortInStockFirst(
+              productsResponse.data.products.filter(
+                product =>
+                  isCustomerCatalogItem(product) &&
+                  product.product_type !== 'Combo Product',
+              ),
             ),
             heroBanners: heroResponse.data.banners,
             offerBanners: offerResponse.data.banners,
@@ -532,15 +538,17 @@ export default function Storefront({
 
   const visibleProducts = useMemo(() => {
     const query = search.trim().toLowerCase();
-    return storeData.products.filter(product => {
-      const matchesCategory =
-        !selectedCategory || productCategory(product) === selectedCategory;
-      const matchesSearch =
-        !query ||
-        product.name.toLowerCase().includes(query) ||
-        productCategory(product).toLowerCase().includes(query);
-      return matchesCategory && matchesSearch;
-    });
+    return sortInStockFirst(
+      storeData.products.filter(product => {
+        const matchesCategory =
+          !selectedCategory || productCategory(product) === selectedCategory;
+        const matchesSearch =
+          !query ||
+          product.name.toLowerCase().includes(query) ||
+          productCategory(product).toLowerCase().includes(query);
+        return matchesCategory && matchesSearch;
+      }),
+    );
   }, [search, selectedCategory, storeData.products]);
 
   const favoriteProducts = favoriteItems;

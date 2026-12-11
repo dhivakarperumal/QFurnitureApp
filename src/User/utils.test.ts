@@ -1,0 +1,33 @@
+import { isCustomerCatalogItem, isOutOfStock, sortInStockFirst } from './utils';
+import type { StoreProduct } from './types';
+
+const product = (id: string, stock: number): StoreProduct => ({
+  id,
+  name: id,
+  status: 'Active',
+  available_stock: stock,
+});
+
+describe('customer catalog stock ordering', () => {
+  it('prioritizes available items and preserves order within stock groups', () => {
+    const soldOut = product('sold-out', 0);
+    const available = product('available', 4);
+    const soldOutNext = product('sold-out-next', 0);
+
+    expect(
+      sortInStockFirst([soldOut, available, soldOutNext]).map(item => item.id),
+    ).toEqual(['available', 'sold-out', 'sold-out-next']);
+  });
+
+  it('recognizes explicit out-of-stock status even when a stock field is positive', () => {
+    expect(isOutOfStock({ status: 'Out of Stock', available_stock: 3 })).toBe(
+      true,
+    );
+  });
+
+  it('keeps active and out-of-stock items in customer catalogs but excludes inactive items', () => {
+    expect(isCustomerCatalogItem({ status: 'Active' })).toBe(true);
+    expect(isCustomerCatalogItem({ status: 'Out of Stock' })).toBe(true);
+    expect(isCustomerCatalogItem({ status: 'Inactive' })).toBe(false);
+  });
+});

@@ -4,6 +4,7 @@ import { Armchair, Heart, ShoppingCart, Star } from 'lucide-react-native';
 import type { StoreProduct } from './types';
 import {
   formatPrice,
+  isOutOfStock,
   productCategory,
   productDiscountPercent,
   productImage,
@@ -35,6 +36,7 @@ export default function ProductCard({
   const discount = Math.round(productDiscountPercent(product));
   const rating = Number(product.rating);
   const imageUri = productImage(product);
+  const outOfStock = isOutOfStock(product);
 
   return (
     <View
@@ -61,7 +63,19 @@ export default function ProductCard({
             </View>
           )}
         </Pressable>
-        {discount > 0 ? (
+        {outOfStock ? (
+          <View
+            className={`absolute rounded-full bg-[#8B2D20] ${
+              compact ? 'left-2 top-2 px-2 py-1' : 'left-3 top-3 px-3 py-1'
+            }`}>
+            <Text
+              className={`font-bold text-white ${
+                compact ? 'text-[8px]' : 'text-[10px]'
+              }`}>
+              Out of stock
+            </Text>
+          </View>
+        ) : discount > 0 ? (
           <View
             className={`absolute rounded-full bg-[#187A45] ${
               compact ? 'left-2 top-2 px-2 py-1' : 'left-3 top-3 px-3 py-1'
@@ -128,9 +142,17 @@ export default function ProductCard({
           </View>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Add ${product.name} to cart`}
+            accessibilityLabel={
+              outOfStock
+                ? `${product.name} is out of stock`
+                : `Add ${product.name} to cart`
+            }
+            accessibilityState={{ disabled: outOfStock }}
+            disabled={outOfStock}
             onPress={() => onAddToCart(id, product.name)}
-            className={`items-center justify-center rounded-[12px] bg-[#F97316] ${
+            className={`items-center justify-center rounded-[12px] ${
+              outOfStock ? 'bg-[#A8A29E]' : 'bg-[#F97316]'
+            } ${
               compact ? 'h-[36px] w-[36px]' : 'h-[42px] w-[42px]'
             }`}>
             <ShoppingCart size={compact ? 18 : 20} color="#FFFFFF" />

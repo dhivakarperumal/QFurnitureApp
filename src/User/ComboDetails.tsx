@@ -25,6 +25,7 @@ import {
   productCategory,
   productDiscountPercent,
   productPrice,
+  sortInStockFirst,
 } from './utils';
 
 type Combo = StoreCombo;
@@ -210,10 +211,9 @@ export default function ComboDetails({
         componentCategories.has(productCategory(product).trim().toLowerCase()),
       )
     : [];
-  const relatedItems = (categoryMatches.length ? categoryMatches : otherProducts).slice(
-    0,
-    6,
-  );
+  const relatedItems = sortInStockFirst(
+    categoryMatches.length ? categoryMatches : otherProducts,
+  ).slice(0, 6);
   const relatedCardWidth = Math.min(258, Math.floor((width - 65) / 2));
   const description =
     combo?.description?.trim() || combo?.long_description?.trim() || '';

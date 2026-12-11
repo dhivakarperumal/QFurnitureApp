@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import ProductCard from '../ProductCard';
 import type { StoreProduct } from '../types';
-import { productDiscountPercent } from '../utils';
+import { isOutOfStock, productDiscountPercent } from '../utils';
 
 type TopRatedProductsProps = {
   products: StoreProduct[];
@@ -26,6 +26,7 @@ export default function TopRatedProducts({
       [...products]
         .sort(
           (first, second) =>
+            Number(isOutOfStock(first)) - Number(isOutOfStock(second)) ||
             (Number(second.rating) || 0) - (Number(first.rating) || 0) ||
             productDiscountPercent(second) - productDiscountPercent(first),
         )

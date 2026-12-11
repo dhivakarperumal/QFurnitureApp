@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import ProductCard from '../ProductCard';
 import type { StoreProduct } from '../types';
+import { sortInStockFirst } from '../utils';
 import { useAutoSwiper } from './useAutoSwiper';
 
 const styles = StyleSheet.create({
@@ -34,7 +35,7 @@ export default function Products({
   const { width } = useWindowDimensions();
   const [contentWidth, setContentWidth] = useState(0);
   const [viewportWidth, setViewportWidth] = useState(0);
-  const featuredProducts = products.slice(0, 10);
+  const featuredProducts = sortInStockFirst(products).slice(0, 10);
   const cardWidth = ((viewportWidth || width) - 36) / 2;
   const cardStep = cardWidth + 12;
   const snapOffsets = featuredProducts.map((_, index) => index * cardStep);

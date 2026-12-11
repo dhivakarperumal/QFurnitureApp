@@ -22,7 +22,12 @@ import {
 } from 'lucide-react-native';
 import ProductCard from '../ProductCard';
 import type { StoreCategory, StoreProduct } from '../types';
-import { formatPrice, productDiscountPercent, productPrice } from '../utils';
+import {
+  formatPrice,
+  isOutOfStock,
+  productDiscountPercent,
+  productPrice,
+} from '../utils';
 
 type SortOrder = 'featured' | 'price-low' | 'price-high' | 'rating';
 
@@ -301,19 +306,19 @@ export default function Shop({
   const filteredProducts = useMemo(() => {
     const matchingProducts = products.filter(product => {
       const rating = Number(product.rating) || 0;
-      const stock = Number(
-        product.available_stock ?? product.total_stock ?? product.stock,
-      );
       return (
         productPrice(product) >= selectedMinimumPrice &&
         productPrice(product) <= selectedMaximumPrice &&
         (!minRating || rating >= minRating) &&
         (!onSale || productDiscountPercent(product) > 0) &&
-        (!inStockOnly || stock > 0)
+        (!inStockOnly || !isOutOfStock(product))
       );
     });
 
     return matchingProducts.sort((first, second) => {
+      const availability =
+        Number(isOutOfStock(first)) - Number(isOutOfStock(second));
+      if (availability) return availability;
       if (sortOrder === 'price-low') {
         return productPrice(first) - productPrice(second);
       }
