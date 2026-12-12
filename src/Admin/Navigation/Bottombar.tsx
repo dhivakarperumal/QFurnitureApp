@@ -38,6 +38,7 @@ export type BottomBarProps = {
   onAddPress?: () => void;
   badgeCount?: number;
   visible?: boolean;
+  fabVisible?: boolean;
   className?: string;
   style?: StyleProp<ViewStyle>;
 };
@@ -92,6 +93,7 @@ export default function Bottombar({
   onAddPress,
   badgeCount = 0,
   visible = true,
+  fabVisible = visible,
   className,
   style,
 }: BottomBarProps) {
@@ -185,14 +187,20 @@ export default function Bottombar({
       pointerEvents="box-none"
       style={[
         styles.outerContainer,
-        {
-          opacity: visible ? 1 : 0,
-          transform: [{ translateY: visible ? 0 : totalHeight }],
-        },
+        { height: totalHeight },
         style,
       ]}
       className={className}>
-      <View style={[styles.barContainer, { width: barWidth, height: totalHeight }]}>
+      <View
+        pointerEvents={visible ? 'auto' : 'none'}
+        style={[
+          styles.barContainer,
+          { width: barWidth, height: totalHeight },
+          {
+            opacity: visible ? 1 : 0,
+            transform: [{ translateY: visible ? 0 : totalHeight }],
+          },
+        ]}>
         {/* Full-Width SVG Background, Center Wave Cutout & Orange Glow */}
         <Svg
           width={barWidth}
@@ -253,6 +261,8 @@ export default function Bottombar({
         </View>
 
         {/* Center Floating Action Button (Locked to exact pixel center: cx - 33) */}
+      </View>
+      {fabVisible ? (
         <View
           pointerEvents="box-none"
           style={[styles.fabContainer, { left: cx - 33 }]}>
@@ -318,7 +328,7 @@ export default function Bottombar({
             </Svg>
           </Pressable>
         </View>
-      </View>
+      ) : null}
     </View>
   );
 }
@@ -339,7 +349,8 @@ const styles = StyleSheet.create({
   },
   barContainer: {
     width: '100%',
-    position: 'relative',
+    position: 'absolute',
+    bottom: 0,
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: -3 },
     shadowOpacity: 0.08,

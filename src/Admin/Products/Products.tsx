@@ -342,6 +342,8 @@ export default function Products({
   const hasLoadedProducts = useRef(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [status, setStatus] = useState<'All' | Product['status']>('All');
+  const [categoryFilter, setCategoryFilter] = useState('');
+  const [categoryPickerOpen, setCategoryPickerOpen] = useState(false);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -438,9 +440,18 @@ export default function Products({
         product.sku.toLowerCase().includes(search) ||
         product.category.toLowerCase().includes(search);
       const matchesStatus = status === 'All' || product.status === status;
-      return matchesSearch && matchesStatus;
+      const matchesCategory =
+        !categoryFilter || product.category === categoryFilter;
+      return matchesSearch && matchesStatus && matchesCategory;
     });
-  }, [products, searchTerm, status]);
+  }, [products, searchTerm, status, categoryFilter]);
+
+  const categories = useMemo(
+    () =>
+      [...new Set(products.map(product => product.category.trim()).filter(Boolean))]
+        .sort((left, right) => left.localeCompare(right)),
+    [products],
+  );
 
   const stats = [
     {
@@ -640,6 +651,17 @@ export default function Products({
               </Pressable>
             ))}
           </ScrollView>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Filter by category: ${categoryFilter || 'All categories'}`}
+            onPress={() => setCategoryPickerOpen(true)}
+            className="mb-3 h-[42px] flex-row items-center justify-between rounded-[12px] border border-[#E2E8F0] bg-white px-3">
+            <Text className="text-[11px] font-semibold text-[#64748B]">
+              Category: {categoryFilter || 'All categories'}
+            </Text>
+            <Text className="text-[14px] font-bold text-[#64748B]">⌄</Text>
+          </Pressable>
 
           <View className="flex-row items-center justify-between">
             <Text className="text-[11px] font-semibold text-[#94A3B8]">
@@ -958,6 +980,48 @@ export default function Products({
           </View>
         )}
       </KeyboardAwareScrollView>
+
+      <Modal
+        transparent
+        animationType="fade"
+        visible={categoryPickerOpen}
+        onRequestClose={() => setCategoryPickerOpen(false)}>
+        <Pressable
+          onPress={() => setCategoryPickerOpen(false)}
+          className="flex-1 justify-center bg-[#17191C]/60 px-5">
+          <Pressable
+            onPress={event => event.stopPropagation()}
+            className="max-h-[75%] rounded-[20px] bg-white p-4">
+            <Text className="mb-3 text-[16px] font-black text-[#17191C]">
+              Filter by category
+            </Text>
+            <ScrollView>
+              {['', ...categories].map(category => (
+                <Pressable
+                  key={category || 'all-categories'}
+                  accessibilityRole="button"
+                  accessibilityState={{
+                    selected: categoryFilter === category,
+                  }}
+                  onPress={() => {
+                    setCategoryFilter(category);
+                    setCategoryPickerOpen(false);
+                  }}
+                  className="border-b border-[#F1F5F9] py-3">
+                  <Text
+                    className={`text-[13px] ${
+                      categoryFilter === category
+                        ? 'font-bold text-[#C2410C]'
+                        : 'font-medium text-[#334155]'
+                    }`}>
+                    {category || 'All categories'}
+                  </Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       <Modal
         transparent

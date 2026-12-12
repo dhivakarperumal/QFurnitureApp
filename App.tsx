@@ -589,6 +589,15 @@ function AppContent() {
         }}
         onAddPress={() => setFabActionsOpen(true)}
         badgeCount={5}
+        fabVisible={
+          !profileOpen &&
+          !billingOpen &&
+          !createBillOpen &&
+          !addProductOpen &&
+          !productDetailsOpen &&
+          selectedOrder === null &&
+          drawerScreen === null
+        }
         visible={
           bottomBarVisible &&
           drawerScreen === null &&
