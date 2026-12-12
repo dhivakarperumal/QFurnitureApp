@@ -43,6 +43,7 @@ import api, {
   invalidateApiResponseCache,
 } from '../../api';
 import TopHeader from '../Navigation/TopHeader';
+import { AdminListSkeleton, AdminSkeletonBlock } from '../Navigation/AdminSkeletons';
 
 type ReviewStatus = 'Pending' | 'Published' | 'Flagged';
 
@@ -678,9 +679,15 @@ export default function Review({
                     >
                       {stat.label}
                     </Text>
-                    <Text className="text-[23px] font-black text-[#17191C]">
-                      {loading ? '—' : stat.value}
-                    </Text>
+                    {loading ? (
+                      <View className="mt-1">
+                        <AdminSkeletonBlock width={54} height={23} radius={5} />
+                      </View>
+                    ) : (
+                      <Text className="text-[23px] font-black text-[#17191C]">
+                        {stat.value}
+                      </Text>
+                    )}
                     <Text className="text-[9px] text-[#64748B]">
                       Customer feedback
                     </Text>
@@ -771,12 +778,7 @@ export default function Review({
         ) : null}
 
         {loading ? (
-          <View className="items-center rounded-[15px] bg-white py-10">
-            <ActivityIndicator size="large" color="#F97316" />
-            <Text className="mt-3 text-[11px] text-[#64748B]">
-              Loading reviews...
-            </Text>
-          </View>
+          <AdminListSkeleton count={6} />
         ) : loadError && !hasLoadedReviews.current ? (
           <View className="items-center rounded-[15px] bg-white px-5 py-8">
             <Text className="mb-4 text-center text-[11px] text-[#B91C1C]">
@@ -1066,8 +1068,21 @@ export default function Review({
                     </View>
                   </View>
                   {catalogLoading ? (
-                    <View className="flex-1 items-center justify-center">
-                      <ActivityIndicator size="large" color="#F97316" />
+                    <View className="flex-1 px-4 py-3">
+                      {[0, 1, 2, 3, 4].map(index => (
+                        <View
+                          key={index}
+                          className="mb-2 flex-row items-center rounded-[10px] border border-[#EDF2F4] p-2"
+                        >
+                          <AdminSkeletonBlock width={42} height={42} radius={8} />
+                          <View className="ml-3 flex-1">
+                            <AdminSkeletonBlock width="65%" height={11} />
+                            <View className="mt-2">
+                              <AdminSkeletonBlock width="42%" height={8} />
+                            </View>
+                          </View>
+                        </View>
+                      ))}
                     </View>
                   ) : catalogError ? (
                     <View className="items-center px-5 py-8">

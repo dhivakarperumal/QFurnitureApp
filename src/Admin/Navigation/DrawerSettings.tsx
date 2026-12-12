@@ -14,6 +14,7 @@ import api, {
   invalidateApiResponseCache,
 } from '../../api';
 import TopHeader from './TopHeader';
+import { AdminSkeletonBlock } from './AdminSkeletons';
 
 type GstSettings = {
   gst_enabled?: boolean;
@@ -140,11 +141,39 @@ export default function DrawerSettings({ onBackPress }: Props) {
           </View>
         ) : null}
         {loading ? (
-          <View className="items-center rounded-[16px] bg-white py-10">
-            <ActivityIndicator color="#F97316" />
-            <Text className="mt-2 text-[11px] text-[#64748B]">
-              Loading settings...
-            </Text>
+          <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <View className="mb-3 rounded-[16px] border border-[#ECE8E2] bg-white p-4">
+              <View className="flex-row items-center">
+                <AdminSkeletonBlock width={42} height={42} radius={12} />
+                <View className="ml-3 flex-1">
+                  <AdminSkeletonBlock width="48%" height={12} />
+                  <View className="mt-2">
+                    <AdminSkeletonBlock width="70%" height={9} />
+                  </View>
+                </View>
+              </View>
+            </View>
+            <View className="mb-3 rounded-[16px] border border-[#ECE8E2] bg-white p-4">
+              <AdminSkeletonBlock width="38%" height={12} />
+              {[0, 1].map(index => (
+                <View key={index} className="mt-4 flex-row justify-between">
+                  <AdminSkeletonBlock width="25%" height={10} />
+                  <AdminSkeletonBlock width={72} height={10} />
+                </View>
+              ))}
+            </View>
+            <View className="rounded-[16px] border border-[#ECE8E2] bg-white p-4">
+              <View className="flex-row items-center">
+                <AdminSkeletonBlock width={38} height={38} radius={11} />
+                <View className="ml-3 flex-1">
+                  <AdminSkeletonBlock width="48%" height={11} />
+                  <View className="mt-2">
+                    <AdminSkeletonBlock width="78%" height={9} />
+                  </View>
+                </View>
+                <AdminSkeletonBlock width={38} height={22} radius={11} />
+              </View>
+            </View>
           </View>
         ) : (
           <>

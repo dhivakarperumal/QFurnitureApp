@@ -38,6 +38,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import api, { invalidateApiResponseCache } from '../../api';
 import TopHeader from '../Navigation/TopHeader';
+import { AdminListSkeleton, AdminSkeletonBlock } from '../Navigation/AdminSkeletons';
 
 type Props = { onBackPress: () => void };
 type ReportType =
@@ -808,21 +809,27 @@ export default function Report({ onBackPress }: Props) {
                   className="text-[10px] font-bold text-[#64748B]">
                   {label}
                 </Text>
-                <Text
-                  numberOfLines={1}
-                  className={`mt-2 text-[16px] font-black ${
-                    index === 5 && numberValue(value) < 0
-                      ? 'text-[#E11D48]'
-                      : SUMMARY_COLOR_CLASSES[index]
-                  }`}>
-                  {summary === null
-                    ? '—'
-                    : incomplete
-                      ? 'Incomplete'
-                      : isMoney
-                        ? currency(value)
-                        : numberValue(value).toLocaleString('en-IN')}
-                </Text>
+                {loading ? (
+                  <View className="mt-2">
+                    <AdminSkeletonBlock width="68%" height={16} radius={5} />
+                  </View>
+                ) : (
+                  <Text
+                    numberOfLines={1}
+                    className={`mt-2 text-[16px] font-black ${
+                      index === 5 && numberValue(value) < 0
+                        ? 'text-[#E11D48]'
+                        : SUMMARY_COLOR_CLASSES[index]
+                    }`}>
+                    {summary === null
+                      ? '—'
+                      : incomplete
+                        ? 'Incomplete'
+                        : isMoney
+                          ? currency(value)
+                          : numberValue(value).toLocaleString('en-IN')}
+                  </Text>
+                )}
                 {incomplete ? (
                   <Text className="mt-1 text-[9px] text-[#94A3B8]">
                     FIFO cost data needed
@@ -927,12 +934,7 @@ export default function Report({ onBackPress }: Props) {
             </Pressable>
           </View>
         ) : loading ? (
-          <View className="items-center rounded-[16px] bg-white py-12">
-            <ActivityIndicator color="#F97316" />
-            <Text className="mt-2 text-[11px] text-[#64748B]">
-              Loading report data...
-            </Text>
-          </View>
+          <AdminListSkeleton count={6} />
         ) : filteredRows.length === 0 ? (
           <View className="items-center rounded-[16px] bg-white px-5 py-12">
             <Search size={28} color="#FDBA74" />

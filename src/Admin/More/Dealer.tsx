@@ -35,6 +35,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import api from '../../api';
 import TopHeader from '../Navigation/TopHeader';
+import { AdminListSkeleton, AdminSkeletonBlock } from '../Navigation/AdminSkeletons';
 
 type Dealer = {
   id: number | string;
@@ -945,7 +946,7 @@ export default function Dealer({
         ) : null}
 
         {loading && !refreshing ? (
-          <ActivityIndicator size="large" color="#F97316" className="py-10" />
+          <AdminListSkeleton count={6} />
         ) : visibleDealers.length === 0 ? (
           <View className="items-center rounded-2xl border border-[#FCE6D7] bg-white p-8">
             <Truck size={30} color="#F97316" />
@@ -1446,7 +1447,19 @@ function DealerProfileModal({
             </Pressable>
           </View>
           {loading ? (
-            <ActivityIndicator size="large" color="#F97316" className="py-12" />
+            <View className="px-4 py-4">
+              <View className="mb-4 flex-row justify-between">
+                {[0, 1, 2].map(index => (
+                  <View key={index} className="w-[31%] rounded-xl border border-[#E2E8F0] bg-white p-3">
+                    <AdminSkeletonBlock width="70%" height={9} />
+                    <View className="mt-2">
+                      <AdminSkeletonBlock width="55%" height={16} />
+                    </View>
+                  </View>
+                ))}
+              </View>
+              <AdminListSkeleton count={4} />
+            </View>
           ) : (
             <ScrollView
               keyboardShouldPersistTaps="handled"
