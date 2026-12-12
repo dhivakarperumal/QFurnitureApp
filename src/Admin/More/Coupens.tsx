@@ -717,6 +717,7 @@ export default function Coupens({ onBackPress }: Props) {
             { label: 'Total coupons', value: coupons.length, Icon: Tag, color: '#C2410C' },
             { label: 'Active', value: activeCount, Icon: BadgeCheck, color: '#15803D' },
             { label: 'Inactive', value: inactiveCount, Icon: CircleAlert, color: '#B45309' },
+            { label: 'Visible results', value: filteredCoupons.length, Icon: Search, color: '#2563EB' },
           ].map((stat, index) => (
             <AdminStatCard
               key={stat.label}

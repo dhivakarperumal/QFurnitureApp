@@ -823,6 +823,7 @@ export default function Youtuble({ onBackPress }: Props) {
             { label: 'Total videos', value: videos.length, Icon: Video, color: '#C2410C' },
             { label: 'Active', value: activeCount, Icon: BadgeCheck, color: '#15803D' },
             { label: 'Inactive', value: inactiveCount, Icon: CircleAlert, color: '#B45309' },
+            { label: 'With documents', value: videos.filter(video => Array.isArray(video.documents) && video.documents.length > 0).length, Icon: FileText, color: '#7C3AED' },
           ].map((stat, index) => (
             <AdminStatCard
               key={stat.label}

@@ -650,6 +650,12 @@ export default function Review({
               icon: AlertCircle,
               color: '#10B981',
             },
+            {
+              label: 'Published',
+              value: reviews.filter(review => review.status === 'Published').length,
+              icon: CheckCircle2,
+              color: '#2563EB',
+            },
           ].map(stat => {
             const StatIcon = stat.icon;
             return (

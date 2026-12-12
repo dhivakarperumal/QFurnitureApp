@@ -357,6 +357,15 @@ export default function Billing({
               watermarkColor: '#FEF3C7',
               icon: ShoppingBag,
             },
+            {
+              label: 'Total orders',
+              value: String(invoices.length),
+              detail: 'All shop orders',
+              color: '#2563EB',
+              borderColor: '#DBEAFE',
+              watermarkColor: '#E8F1FF',
+              icon: FileText,
+            },
           ].map(stat => {
             return (
               <AdminStatCard
