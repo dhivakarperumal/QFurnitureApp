@@ -190,6 +190,7 @@ export default function AddProduct({
   const [images, setImages] = useState<PickedImage[]>([]);
   const [mainImageIndex, setMainImageIndex] = useState(0);
   const [categoryPickerOpen, setCategoryPickerOpen] = useState(false);
+  const [subcategoryPickerOpen, setSubcategoryPickerOpen] = useState(false);
   const [loadingCategories, setLoadingCategories] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -506,6 +507,73 @@ export default function AddProduct({
     </Modal>
   );
 
+  const subcategoryOptions = (
+    <Modal
+      visible={subcategoryPickerOpen}
+      transparent
+      animationType="fade"
+      onRequestClose={() => setSubcategoryPickerOpen(false)}>
+      <Pressable
+        onPress={() => setSubcategoryPickerOpen(false)}
+        className="flex-1 justify-center bg-black/50 px-5">
+        <Pressable
+          onPress={event => event.stopPropagation()}
+          className="max-h-[70%] rounded-[18px] bg-white p-4">
+          <View className="mb-3 flex-row items-center justify-between">
+            <Text className="text-[15px] font-black text-[#17191C]">
+              Select subcategory
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setSubcategoryPickerOpen(false)}
+              className="p-1">
+              <X size={19} color="#64748B" />
+            </Pressable>
+          </View>
+          <KeyboardAwareScrollView>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ selected: !form.subcategory }}
+              onPress={() => {
+                updateForm('subcategory', '');
+                setSubcategoryPickerOpen(false);
+              }}
+              className="border-b border-[#F1F5F9] py-3">
+              <Text
+                className={`text-[13px] ${
+                  !form.subcategory
+                    ? 'font-bold text-[#C2410C]'
+                    : 'font-medium text-[#334155]'
+                }`}>
+                No subcategory
+              </Text>
+            </Pressable>
+            {subcategories.map(subcategory => (
+              <Pressable
+                key={subcategory}
+                accessibilityRole="button"
+                accessibilityState={{ selected: form.subcategory === subcategory }}
+                onPress={() => {
+                  updateForm('subcategory', subcategory);
+                  setSubcategoryPickerOpen(false);
+                }}
+                className="border-b border-[#F1F5F9] py-3">
+                <Text
+                  className={`text-[13px] ${
+                    form.subcategory === subcategory
+                      ? 'font-bold text-[#C2410C]'
+                      : 'font-medium text-[#334155]'
+                  }`}>
+                  {subcategory}
+                </Text>
+              </Pressable>
+            ))}
+          </KeyboardAwareScrollView>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+
   const field = (key: keyof ProductForm, label: string, numeric = false) => (
     <Field
       label={label}
@@ -609,36 +677,23 @@ export default function AddProduct({
             )}
           </Pressable>
           {subcategories.length ? (
-            <View className="mb-3">
+              <View className="mb-3">
               <Text className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.5px] text-[#64748B]">
                 Subcategory
               </Text>
-              <View className="flex-row flex-wrap">
-                {subcategories.map(subcategory => (
-                  <Pressable
-                    key={subcategory}
-                    onPress={() =>
-                      updateForm(
-                        'subcategory',
-                        form.subcategory === subcategory ? '' : subcategory,
-                      )
-                    }
-                    className={`mb-2 mr-2 rounded-full border px-3 py-2 ${
-                      form.subcategory === subcategory
-                        ? 'border-[#C2410C] bg-[#FFF7ED]'
-                        : 'border-[#E2E8F0] bg-white'
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Select subcategory: ${form.subcategory || 'None'}`}
+                  onPress={() => setSubcategoryPickerOpen(true)}
+                  className="min-h-[46px] flex-row items-center justify-between rounded-[11px] border border-[#E2E8F0] bg-white px-3">
+                  <Text
+                    className={`text-[12px] ${
+                      form.subcategory ? 'text-[#17191C]' : 'text-[#94A3B8]'
                     }`}>
-                    <Text
-                      className={`text-[10px] font-semibold ${
-                        form.subcategory === subcategory
-                          ? 'text-[#9A3412]'
-                          : 'text-[#64748B]'
-                      }`}>
-                      {subcategory}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
+                    {form.subcategory || 'Select a subcategory (optional)'}
+                  </Text>
+                  <ChevronDown size={17} color="#64748B" />
+                </Pressable>
             </View>
           ) : null}
           {field('brand', 'Brand name')}
@@ -880,6 +935,7 @@ export default function AddProduct({
         </Pressable>
       </View>
       {categoryOptions}
+      {subcategoryOptions}
     </KeyboardAvoidingView>
   );
 }
