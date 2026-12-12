@@ -17,7 +17,14 @@ import KeyboardAwareScrollView from '../../components/KeyboardAwareScrollView';
 import api from '../../api';
 import { useAdminAlert } from '../Navigation/AdminAlert';
 import TopHeader from '../Navigation/TopHeader';
-import { Check, ChevronDown, ImagePlus, Trash2, X } from 'lucide-react-native';
+import {
+  Check,
+  ChevronDown,
+  ImagePlus,
+  Plus,
+  Trash2,
+  X,
+} from 'lucide-react-native';
 
 type Category = {
   id: number | string;
@@ -71,6 +78,7 @@ type ProductForm = {
   featured: boolean;
   trending_product: boolean;
   offer_product: boolean;
+  customization_enabled: boolean;
 };
 
 type PickedImage = {
@@ -78,6 +86,67 @@ type PickedImage = {
   name: string;
   type: string;
 };
+
+type ProductVariant = {
+  color: string;
+  size: string;
+  material: string;
+  sku: string;
+  mrp: string;
+  offer_type: 'Percentage' | 'Fixed Amount';
+  offer: string;
+  stock: string;
+  images: PickedImage[];
+};
+
+const initialProductVariant = (): ProductVariant => ({
+  color: '',
+  size: '',
+  material: '',
+  sku: '',
+  mrp: '',
+  offer_type: 'Percentage',
+  offer: '0',
+  stock: '0',
+  images: [],
+});
+
+const specificationDropdowns = {
+  material_type: [
+    'Solid Wood',
+    'Engineered Wood',
+    'Upholstered',
+    'Plywood',
+    'Metal',
+    'Glass',
+    'Plastic',
+    'Rattan',
+    'Other',
+  ],
+  wood_type: [
+    'Teak',
+    'Sheesham',
+    'Oak',
+    'Mango',
+    'Pine',
+    'Walnut',
+    'Birch',
+    'Rubberwood',
+    'Acacia',
+    'Other',
+  ],
+  finish_type: [
+    'Natural Polish',
+    'Matte',
+    'Glossy',
+    'Laminate',
+    'Veneer',
+    'PU Polish',
+    'Melamine',
+    'Painted',
+    'Other',
+  ],
+} as const;
 
 const initialForm: ProductForm = {
   name: '',
@@ -124,6 +193,7 @@ const initialForm: ProductForm = {
   featured: false,
   trending_product: false,
   offer_product: false,
+  customization_enabled: false,
 };
 
 const fieldClass =
@@ -190,9 +260,13 @@ export default function AddProduct({
   const [form, setForm] = useState<ProductForm>(initialForm);
   const [categories, setCategories] = useState<Category[]>([]);
   const [images, setImages] = useState<PickedImage[]>([]);
+  const [variants, setVariants] = useState<ProductVariant[]>([]);
   const [mainImageIndex, setMainImageIndex] = useState(0);
   const [categoryPickerOpen, setCategoryPickerOpen] = useState(false);
   const [subcategoryPickerOpen, setSubcategoryPickerOpen] = useState(false);
+  const [specificationPicker, setSpecificationPicker] = useState<
+    keyof typeof specificationDropdowns | null
+  >(null);
   const [productOptionPicker, setProductOptionPicker] = useState<
     'product_type' | 'status' | null
   >(null);
@@ -303,12 +377,12 @@ export default function AddProduct({
     setImages(current => [...current, ...selected].slice(0, 10));
   };
 
-  const uploadImages = async () => {
-    if (images.length === 0) return [];
+  const uploadImages = async (selectedImages: PickedImage[]) => {
+    if (selectedImages.length === 0) return [];
     const uploadedUrls: string[] = [];
-    for (let offset = 0; offset < images.length; offset += 5) {
+    for (let offset = 0; offset < selectedImages.length; offset += 5) {
       const uploadData = new FormData();
-      images.slice(offset, offset + 5).forEach(image => {
+      selectedImages.slice(offset, offset + 5).forEach(image => {
         uploadData.append(
           'images',
           { uri: image.uri, name: image.name, type: image.type } as unknown as Blob,
@@ -325,6 +399,72 @@ export default function AddProduct({
       uploadedUrls.push(...response.data.images);
     }
     return uploadedUrls;
+  };
+
+  const chooseVariantImages = async (variantIndex: number) => {
+    const remaining = 10 - (variants[variantIndex]?.images.length ?? 0);
+    if (remaining <= 0) {
+      showAdminAlert('Image limit reached', 'A variant can have up to 10 images.');
+      return;
+    }
+
+    const result = await launchImageLibrary({
+      mediaType: 'photo',
+      selectionLimit: Math.min(5, remaining),
+      includeExtra: true,
+    });
+    if (result.didCancel) return;
+    if (result.errorCode) {
+      showAdminAlert(
+        'Could not open photos',
+        result.errorMessage || 'Please try selecting photos again.',
+      );
+      return;
+    }
+
+    const selected = (result.assets ?? [])
+      .filter(asset => Boolean(asset.uri))
+      .map((asset, index) => ({
+        uri: asset.uri!,
+        name: asset.fileName || `variant-${Date.now()}-${index}.jpg`,
+        type: asset.type || 'image/jpeg',
+      }));
+    if (selected.length !== (result.assets ?? []).length) {
+      showAdminAlert(
+        'Image unavailable',
+        'One or more selected variant photos could not be read.',
+      );
+    }
+    setVariants(current =>
+      current.map((variant, index) =>
+        index === variantIndex
+          ? { ...variant, images: [...variant.images, ...selected].slice(0, 10) }
+          : variant,
+      ),
+    );
+  };
+
+  const updateVariant = <K extends keyof ProductVariant>(
+    variantIndex: number,
+    key: K,
+    value: ProductVariant[K],
+  ) => {
+    setVariants(current =>
+      current.map((variant, index) =>
+        index === variantIndex ? { ...variant, [key]: value } : variant,
+      ),
+    );
+  };
+
+  const calculateVariantSellingPrice = (variant: ProductVariant) => {
+    const mrp = Number(variant.mrp) || 0;
+    const offer = Number(variant.offer) || 0;
+    return Math.max(
+      0,
+      variant.offer_type === 'Percentage'
+        ? mrp * (1 - offer / 100)
+        : mrp - offer,
+    );
   };
 
   const validateSku = async () => {
@@ -391,8 +531,26 @@ export default function AddProduct({
 
     setSaving(true);
     try {
-      setUploading(images.length > 0);
-      const savedImages = await uploadImages();
+      setUploading(
+        images.length > 0 || variants.some(variant => variant.images.length > 0),
+      );
+      const savedImages = await uploadImages(images);
+      const savedVariants: Array<
+        Omit<ProductVariant, 'images'> & {
+          images: string[];
+          image: string;
+          selling_price: string;
+        }
+      > = [];
+      for (const variant of variants) {
+        const variantImages = await uploadImages(variant.images);
+        savedVariants.push({
+          ...variant,
+          images: variantImages,
+          image: variantImages[0] ?? '',
+          selling_price: calculateVariantSellingPrice(variant).toFixed(2),
+        });
+      }
       const payload = {
         ...form,
         name: form.name.trim(),
@@ -410,7 +568,9 @@ export default function AddProduct({
         images: savedImages,
         image_roles: savedImages.map(() => 'Product view'),
         main_image_index: mainImageIndex,
-        variants: [],
+        variants: savedVariants,
+        customization_enabled: form.customization_enabled,
+        customizations: [],
         specifications: {
           materialType: form.material_type,
           woodType: form.wood_type,
@@ -647,6 +807,100 @@ export default function AddProduct({
     </Modal>
   );
 
+  const specificationPickerTitle =
+    specificationPicker === 'material_type'
+      ? 'Material type'
+      : specificationPicker === 'wood_type'
+        ? 'Wood type'
+        : 'Finish type';
+  const specificationValues = specificationPicker
+    ? specificationDropdowns[specificationPicker]
+    : [];
+  const specificationField = (
+    key: keyof typeof specificationDropdowns,
+    label: string,
+  ) => (
+    <View className="mb-3">
+      <Text className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.5px] text-[#64748B]">
+        {label}
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${label}: ${form[key] || `Select ${label.toLowerCase()}`}`}
+        onPress={() => setSpecificationPicker(key)}
+        className="min-h-[46px] flex-row items-center justify-between rounded-[11px] border border-[#E2E8F0] bg-white px-3">
+        <Text
+          className={`text-[12px] ${
+            form[key] ? 'text-[#17191C]' : 'text-[#94A3B8]'
+          }`}>
+          {form[key] || `Select ${label.toLowerCase()}`}
+        </Text>
+        <ChevronDown size={17} color="#64748B" />
+      </Pressable>
+    </View>
+  );
+  const specificationModal = (
+    <Modal
+      visible={specificationPicker !== null}
+      transparent
+      animationType="fade"
+      onRequestClose={() => setSpecificationPicker(null)}>
+      <Pressable
+        onPress={() => setSpecificationPicker(null)}
+        className="flex-1 justify-center bg-black/50 px-5">
+        <Pressable
+          onPress={event => event.stopPropagation()}
+          className="max-h-[70%] rounded-[18px] bg-white p-4">
+          <Text className="mb-3 text-[15px] font-black text-[#17191C]">
+            Select {specificationPickerTitle.toLowerCase()}
+          </Text>
+          <KeyboardAwareScrollView>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{
+                selected: specificationPicker
+                  ? !form[specificationPicker]
+                  : false,
+              }}
+              onPress={() => {
+                if (specificationPicker) updateForm(specificationPicker, '');
+                setSpecificationPicker(null);
+              }}
+              className="border-b border-[#F1F5F9] py-3">
+              <Text className="text-[13px] font-medium text-[#64748B]">
+                Not specified
+              </Text>
+            </Pressable>
+            {specificationValues.map(value => (
+              <Pressable
+                key={value}
+                accessibilityRole="button"
+                accessibilityState={{
+                  selected: specificationPicker
+                    ? form[specificationPicker] === value
+                    : false,
+                }}
+                onPress={() => {
+                  if (specificationPicker) updateForm(specificationPicker, value);
+                  setSpecificationPicker(null);
+                }}
+                className="border-b border-[#F1F5F9] py-3">
+                <Text
+                  className={`text-[13px] ${
+                    specificationPicker && form[specificationPicker] === value
+                      ? 'font-bold text-[#C2410C]'
+                      : 'font-medium text-[#334155]'
+                  }`}>
+                  {value}
+                </Text>
+              </Pressable>
+            ))}
+          </KeyboardAwareScrollView>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+
   const field = (key: keyof ProductForm, label: string, numeric = false) => (
     <Field
       label={label}
@@ -867,10 +1121,10 @@ export default function AddProduct({
         </Section>
 
         <Section title="Furniture specifications">
-          {field('material_type', 'Material type')}
-          {field('wood_type', 'Wood type')}
+          {specificationField('material_type', 'Material type')}
+          {specificationField('wood_type', 'Wood type')}
           {field('colour', 'Furniture colour')}
-          {field('finish_type', 'Finish type')}
+          {specificationField('finish_type', 'Finish type')}
           <View className="flex-row">
             <View className="mr-2 flex-1">{field('height', 'Height (cm)', true)}</View>
             <View className="flex-1">{field('width', 'Width (cm)', true)}</View>
@@ -885,6 +1139,204 @@ export default function AddProduct({
           {field('mattress_size', 'Mattress size')}
           {field('warranty_period', 'Warranty period')}
           {field('country_of_origin', 'Country of origin')}
+        </Section>
+
+        <Section title="Product variants">
+          <View className="mb-3 flex-row items-center justify-between">
+            <Text className="flex-1 pr-2 text-[10px] text-[#64748B]">
+              Offer different colours, sizes, and materials.
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() =>
+                setVariants(current => [...current, initialProductVariant()])
+              }
+              className="flex-row items-center rounded-[10px] bg-[#EA580C] px-3 py-2">
+              <Plus size={14} color="#FFFFFF" />
+              <Text className="ml-1 text-[10px] font-bold text-white">
+                Add variant
+              </Text>
+            </Pressable>
+          </View>
+          {variants.length === 0 ? (
+            <View className="rounded-[12px] border border-dashed border-[#E2E8F0] bg-[#F8FAFC] px-4 py-6">
+              <Text className="text-center text-[11px] font-semibold text-[#475569]">
+                No variants added
+              </Text>
+              <Text className="mt-1 text-center text-[10px] text-[#94A3B8]">
+                Create colour or size options customers can choose.
+              </Text>
+            </View>
+          ) : (
+            variants.map((variant, index) => (
+              <View
+                key={`variant-${index}`}
+                className="mb-3 rounded-[12px] border border-[#E2E8F0] bg-white p-3">
+                <View className="mb-3 flex-row items-center justify-between">
+                  <Text className="text-[12px] font-bold text-[#334155]">
+                    Variant {index + 1}
+                  </Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Remove variant ${index + 1}`}
+                    onPress={() =>
+                      setVariants(current =>
+                        current.filter((_, variantIndex) => variantIndex !== index),
+                      )
+                    }
+                    className="flex-row items-center px-1 py-1">
+                    <Trash2 size={13} color="#E11D48" />
+                    <Text className="ml-1 text-[10px] font-semibold text-[#E11D48]">
+                      Remove
+                    </Text>
+                  </Pressable>
+                </View>
+                <View className="flex-row">
+                  <View className="mr-2 flex-1">
+                    <Field
+                      label="Colour"
+                      value={variant.color}
+                      placeholder="Walnut brown"
+                      onChangeText={value => updateVariant(index, 'color', value)}
+                    />
+                  </View>
+                  <View className="flex-1">
+                    <Field
+                      label="Size"
+                      value={variant.size}
+                      placeholder="King / 3-seater"
+                      onChangeText={value => updateVariant(index, 'size', value)}
+                    />
+                  </View>
+                </View>
+                <View className="flex-row">
+                  <View className="mr-2 flex-1">
+                    <Field
+                      label="Material"
+                      value={variant.material}
+                      placeholder="Teak wood"
+                      onChangeText={value => updateVariant(index, 'material', value)}
+                    />
+                  </View>
+                  <View className="flex-1">
+                    <Field
+                      label="Variant SKU"
+                      value={variant.sku}
+                      placeholder="Optional variant code"
+                      onChangeText={value => updateVariant(index, 'sku', value)}
+                    />
+                  </View>
+                </View>
+                <View className="flex-row">
+                  <View className="mr-2 flex-1">
+                    <Field
+                      label="MRP"
+                      value={variant.mrp}
+                      keyboardType="decimal-pad"
+                      placeholder="Enter MRP"
+                      onChangeText={value => updateVariant(index, 'mrp', value)}
+                    />
+                  </View>
+                  <View className="flex-1">
+                    <Text className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.5px] text-[#64748B]">
+                      Offer type
+                    </Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() =>
+                        updateVariant(
+                          index,
+                          'offer_type',
+                          variant.offer_type === 'Percentage'
+                            ? 'Fixed Amount'
+                            : 'Percentage',
+                        )
+                      }
+                      className="mb-3 min-h-[46px] flex-row items-center justify-between rounded-[11px] border border-[#E2E8F0] bg-white px-3">
+                      <Text className="text-[11px] text-[#334155]">
+                        {variant.offer_type}
+                      </Text>
+                      <ChevronDown size={15} color="#64748B" />
+                    </Pressable>
+                  </View>
+                </View>
+                <View className="flex-row">
+                  <View className="mr-2 flex-1">
+                    <Field
+                      label="Offer"
+                      value={variant.offer}
+                      keyboardType="decimal-pad"
+                      placeholder="Enter offer"
+                      onChangeText={value => updateVariant(index, 'offer', value)}
+                    />
+                  </View>
+                  <View className="flex-1">
+                    <Text className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.5px] text-[#64748B]">
+                      Selling price
+                    </Text>
+                    <View className="mb-3 min-h-[46px] justify-center rounded-[11px] border border-[#E2E8F0] bg-[#F8FAFC] px-3">
+                      <Text className="text-[12px] font-semibold text-[#334155]">
+                        ₹
+                        {calculateVariantSellingPrice(variant).toLocaleString(
+                          'en-IN',
+                          { minimumFractionDigits: 2, maximumFractionDigits: 2 },
+                        )}
+                      </Text>
+                    </View>
+                  </View>
+                </View>
+                <Field
+                  label="Stock quantity"
+                  value={variant.stock}
+                  keyboardType="numeric"
+                  placeholder="0"
+                  onChangeText={value => updateVariant(index, 'stock', value)}
+                />
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={variant.images.length >= 10}
+                  onPress={() => chooseVariantImages(index)}
+                  className="self-start flex-row items-center rounded-[10px] border border-[#FED7AA] bg-[#FFF7ED] px-3 py-2 disabled:opacity-50">
+                  <ImagePlus size={14} color="#C2410C" />
+                  <Text className="ml-1.5 text-[10px] font-semibold text-[#C2410C]">
+                    {variant.images.length >= 10
+                      ? 'Maximum 10 images'
+                      : 'Upload variant images'}
+                  </Text>
+                </Pressable>
+                {variant.images.length ? (
+                  <View className="mt-3 flex-row flex-wrap">
+                    {variant.images.map((image, imageIndex) => (
+                      <View
+                        key={`${image.uri}-${imageIndex}`}
+                        className="mb-2 mr-2">
+                        <Image
+                          source={{ uri: image.uri }}
+                          className="h-[62px] w-[62px] rounded-[9px] bg-[#F1F5F9]"
+                          resizeMode="cover"
+                        />
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`Remove variant ${index + 1} image ${imageIndex + 1}`}
+                          onPress={() =>
+                            updateVariant(
+                              index,
+                              'images',
+                              variant.images.filter(
+                                (_, currentIndex) => currentIndex !== imageIndex,
+                              ),
+                            )
+                          }
+                          className="absolute -right-1 -top-1 rounded-full bg-white p-1">
+                          <X size={12} color="#64748B" />
+                        </Pressable>
+                      </View>
+                    ))}
+                  </View>
+                ) : null}
+              </View>
+            ))
+          )}
         </Section>
 
         <Section title="Inventory management">
@@ -989,6 +1441,27 @@ export default function AddProduct({
           {field('video_url', 'Product video URL')}
         </Section>
 
+        <Section title="Customization options">
+          <View className="flex-row items-center justify-between rounded-[12px] border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-3">
+            <View className="mr-3 flex-1">
+              <Text className="text-[11px] font-semibold text-[#334155]">
+                Enable product customization
+              </Text>
+              <Text className="mt-1 text-[9px] leading-4 text-[#64748B]">
+                Customization is available on the product details page when enabled.
+              </Text>
+            </View>
+            <Switch
+              value={form.customization_enabled}
+              onValueChange={value =>
+                updateForm('customization_enabled', value)
+              }
+              trackColor={{ false: '#CBD5E1', true: '#FDBA74' }}
+              thumbColor={form.customization_enabled ? '#C2410C' : '#F8FAFC'}
+            />
+          </View>
+        </Section>
+
       </KeyboardAwareScrollView>
       <View
         className="shrink-0 border-t border-[#E2E8F0] bg-white px-4 pt-3"
@@ -1013,6 +1486,7 @@ export default function AddProduct({
       {categoryOptions}
       {subcategoryOptions}
       {productOptionModal}
+      {specificationModal}
     </KeyboardAvoidingView>
   );
 }
