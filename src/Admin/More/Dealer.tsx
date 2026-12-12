@@ -35,7 +35,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import api from '../../api';
 import TopHeader from '../Navigation/TopHeader';
-import { AdminListSkeleton, AdminSkeletonBlock } from '../Navigation/AdminSkeletons';
+import { AdminListSkeleton, AdminSkeletonBlock, AdminStatCard } from '../Navigation/AdminSkeletons';
 
 type Dealer = {
   id: number | string;
@@ -1103,8 +1103,22 @@ function SummaryCard({
   value: number | string;
   compact?: boolean;
 }) {
+  if (!compact) {
+    return (
+      <AdminStatCard
+        label={label}
+        value={
+          typeof value === 'string' && value.startsWith('₹')
+            ? value
+            : toNumber(value).toLocaleString()
+        }
+        description="Dealer summary"
+        color="#F97316"
+      />
+    );
+  }
   return (
-    <View className={`mb-3 h-[118px] justify-center rounded-[16px] border border-[#ECE8DF] bg-white px-3 shadow-sm elevation-[3] ${compact ? 'w-[49%]' : 'w-[49%]'}`}>
+    <View className="h-[118px] w-[31%] justify-center rounded-[16px] border border-[#ECE8DF] bg-white px-3 shadow-sm elevation-[3]">
       <Text className="text-[11px] font-semibold text-[#64748B]">{label}</Text>
       <Text numberOfLines={1} className={`mt-1 font-black text-[#1E293B] ${compact ? 'text-xs' : 'text-xl'}`}>
         {typeof value === 'string' && value.startsWith('₹')

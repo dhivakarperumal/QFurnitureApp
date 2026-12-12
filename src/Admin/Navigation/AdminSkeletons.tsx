@@ -1,5 +1,78 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet, Text, View } from 'react-native';
+
+type AdminStatCardProps = {
+  label: string;
+  value: React.ReactNode;
+  description?: string;
+  icon?: React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
+  color?: string;
+  borderColor?: string;
+  watermarkColor?: string;
+};
+
+export function AdminStatCard({
+  label,
+  value,
+  description,
+  icon: Icon,
+  color = '#F97316',
+  borderColor = '#FDECC8',
+  watermarkColor = '#FFF4D8',
+}: AdminStatCardProps) {
+  return (
+    <View
+      className="relative mb-3 h-[118px] w-[49%] justify-center overflow-hidden rounded-[16px] border bg-white pl-3 pr-2 shadow-sm elevation-[3]"
+      style={{ borderColor }}>
+      <View
+        className="absolute left-0 top-[16px] h-[86px] w-[4px] rounded-r-full"
+        style={{ backgroundColor: color }}
+      />
+      {Icon ? (
+        <View className="absolute bottom-1 right-1">
+          <Icon size={48} color={watermarkColor} />
+        </View>
+      ) : null}
+      <View className="flex-row items-center">
+        {Icon ? (
+          <View
+            className="h-[48px] w-[48px] items-center justify-center rounded-[12px] shadow-sm elevation-[3]"
+            style={{ backgroundColor: color }}>
+            <Icon size={23} color="#FFFFFF" strokeWidth={2.5} />
+          </View>
+        ) : (
+          <View
+            className="h-[48px] w-[48px] items-center justify-center rounded-[12px] shadow-sm elevation-[3]"
+            style={{ backgroundColor: color }}>
+            <Text className="text-[17px] font-black text-white">
+              {label.charAt(0)}
+            </Text>
+          </View>
+        )}
+        <View className="ml-3 flex-1">
+          <Text numberOfLines={2} className="text-[13px] font-bold text-[#17191C]">
+            {label}
+          </Text>
+          {typeof value === 'number' || typeof value === 'string' ? (
+            <Text
+              numberOfLines={1}
+              className="text-[24px] font-black leading-[29px] text-[#17191C]"
+            >
+              {value}
+            </Text>
+          ) : (
+            value
+          )}
+          {description ? (
+            <Text numberOfLines={2} className="text-[10px] text-[#64748B]">
+              {description}
+            </Text>
+          ) : null}
+        </View>
+      </View>
+    </View>
+  );
+}
 
 export function AdminSkeletonBlock({
   width = '100%',

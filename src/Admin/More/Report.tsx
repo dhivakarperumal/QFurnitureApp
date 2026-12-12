@@ -38,7 +38,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import api, { invalidateApiResponseCache } from '../../api';
 import TopHeader from '../Navigation/TopHeader';
-import { AdminListSkeleton, AdminSkeletonBlock } from '../Navigation/AdminSkeletons';
+import { AdminListSkeleton, AdminSkeletonBlock, AdminStatCard } from '../Navigation/AdminSkeletons';
 
 type Props = { onBackPress: () => void };
 type ReportType =
@@ -797,26 +797,16 @@ export default function Report({ onBackPress }: Props) {
             const value = summary?.[key];
             const incomplete = value === null;
             return (
-              <View
+              <AdminStatCard
                 key={key}
-                className="mb-3 h-[118px] w-[49%] justify-center rounded-[16px] border border-[#ECE8DF] bg-white px-3 shadow-sm elevation-[3]">
-                <Text
-                  numberOfLines={1}
-                  className="text-[10px] font-bold text-[#64748B]">
-                  {label}
-                </Text>
-                {loading ? (
+                label={label}
+                value={
+                  loading ? (
                   <View className="mt-2">
                     <AdminSkeletonBlock width="68%" height={16} radius={5} />
                   </View>
                 ) : (
-                  <Text
-                    numberOfLines={1}
-                    className={`mt-2 text-[16px] font-black ${
-                      index === 5 && numberValue(value) < 0
-                        ? 'text-[#E11D48]'
-                        : SUMMARY_COLOR_CLASSES[index]
-                    }`}>
+                  <Text numberOfLines={1} className="text-[24px] font-black leading-[29px] text-[#17191C]">
                     {summary === null
                       ? '—'
                       : incomplete
@@ -826,12 +816,9 @@ export default function Report({ onBackPress }: Props) {
                           : numberValue(value).toLocaleString('en-IN')}
                   </Text>
                 )}
-                {incomplete ? (
-                  <Text className="mt-1 text-[9px] text-[#94A3B8]">
-                    FIFO cost data needed
-                  </Text>
-                ) : null}
-              </View>
+                description={incomplete ? 'FIFO cost data needed' : 'Report summary'}
+                color={SUMMARY_COLOR_CLASSES[index]?.includes('2563EB') ? '#2563EB' : index % 2 === 0 ? '#F97316' : '#2563EB'}
+              />
             );
           })}
         </View>

@@ -48,7 +48,7 @@ import api, {
   invalidateApiResponseCache,
 } from '../../api';
 import TopHeader from '../Navigation/TopHeader';
-import { AdminListSkeleton } from '../Navigation/AdminSkeletons';
+import { AdminListSkeleton, AdminStatCard } from '../Navigation/AdminSkeletons';
 
 type VideoSource = 'link' | 'upload';
 type VideoStatus = 'Active' | 'Inactive';
@@ -824,20 +824,16 @@ export default function Youtuble({ onBackPress }: Props) {
             { label: 'Active', value: activeCount, Icon: BadgeCheck, color: '#15803D' },
             { label: 'Inactive', value: inactiveCount, Icon: CircleAlert, color: '#B45309' },
           ].map((stat, index) => (
-            <View
+            <AdminStatCard
               key={stat.label}
-              className={[
-                'mb-3 h-[118px] w-[49%] justify-center rounded-[16px] border border-[#ECE8DF] bg-white px-3 shadow-sm elevation-[3]',
-                index === 2 ? 'mr-[51%]' : '',
-              ].join(' ')}>
-              <stat.Icon size={18} color={stat.color} />
-              <Text className="mt-2 text-[20px] font-black text-[#17191C]">
-                {stat.value}
-              </Text>
-              <Text className="mt-1 text-[9px] text-[#64748B]">
-                {stat.label}
-              </Text>
-            </View>
+              label={stat.label}
+              value={stat.value}
+              description="Video status"
+              icon={stat.Icon}
+              color={stat.color}
+              borderColor={stat.color === '#15803D' ? '#D5F5E9' : '#FDECC8'}
+              watermarkColor={stat.color === '#15803D' ? '#DDF8ED' : '#FFF4D8'}
+            />
           ))}
         </View>
 

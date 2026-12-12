@@ -37,7 +37,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import api, { invalidateApiResponseCache } from '../../api';
 import TopHeader from '../Navigation/TopHeader';
-import { AdminListSkeleton } from '../Navigation/AdminSkeletons';
+import { AdminListSkeleton, AdminStatCard } from '../Navigation/AdminSkeletons';
 
 type Offer = {
   id: number | string;
@@ -361,19 +361,16 @@ export default function Topheaderoffer({ onBackPress }: Props) {
             { label: 'Inactive', value: inactiveCount, Icon: CircleAlert, color: '#B45309' },
             { label: 'Header', value: headerOfferCount, Icon: ShoppingBag, color: '#BE185D' },
           ].map((stat, index) => (
-            <View
+            <AdminStatCard
               key={stat.label}
-              className={[
-                'mb-3 h-[118px] w-[49%] justify-center rounded-[16px] border border-[#ECE8DF] bg-white px-3 shadow-sm elevation-[3]',
-              ].join(' ')}>
-              <stat.Icon size={17} color={stat.color} />
-              <Text className="mt-2 text-[18px] font-black text-[#17191C]">
-                {stat.value}
-              </Text>
-              <Text className="mt-0.5 text-[9px] text-[#64748B]">
-                {stat.label}
-              </Text>
-            </View>
+              label={stat.label}
+              value={stat.value}
+              description="Offer status"
+              icon={stat.Icon}
+              color={stat.color}
+              borderColor="#FDECC8"
+              watermarkColor="#FFF4D8"
+            />
           ))}
         </View>
 

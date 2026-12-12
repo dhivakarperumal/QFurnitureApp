@@ -43,7 +43,7 @@ import api, {
   invalidateApiResponseCache,
 } from '../../api';
 import TopHeader from '../Navigation/TopHeader';
-import { AdminListSkeleton, AdminSkeletonBlock } from '../Navigation/AdminSkeletons';
+import { AdminListSkeleton, AdminStatCard, AdminSkeletonBlock } from '../Navigation/AdminSkeletons';
 
 type ReviewStatus = 'Pending' | 'Published' | 'Flagged';
 
@@ -653,43 +653,22 @@ export default function Review({
           ].map(stat => {
             const StatIcon = stat.icon;
             return (
-              <View
+              <AdminStatCard
                 key={stat.label}
-                className="relative mb-3 h-[118px] w-[49%] justify-center overflow-hidden rounded-[16px] border border-[#ECE8DF] bg-white pl-3 pr-2 shadow-sm elevation-[3]"
-              >
-                <View
-                  className="absolute left-0 top-[14px] h-[82px] w-[4px] rounded-r-full"
-                  style={{ backgroundColor: stat.color }}
-                />
-                <View className="flex-row items-center">
-                  <View
-                    className="h-[42px] w-[42px] items-center justify-center rounded-[12px]"
-                    style={{ backgroundColor: stat.color }}
-                  >
-                    <StatIcon size={20} color="#FFFFFF" />
-                  </View>
-                  <View className="ml-3 flex-1">
-                    <Text
-                      numberOfLines={1}
-                      className="text-[10px] font-bold text-[#17191C]"
-                    >
-                      {stat.label}
-                    </Text>
-                    {loading ? (
-                      <View className="mt-1">
-                        <AdminSkeletonBlock width={54} height={23} radius={5} />
-                      </View>
-                    ) : (
-                      <Text className="text-[23px] font-black text-[#17191C]">
-                        {stat.value}
-                      </Text>
-                    )}
-                    <Text className="text-[9px] text-[#64748B]">
-                      Customer feedback
-                    </Text>
-                  </View>
-                </View>
-              </View>
+                label={stat.label}
+                value={
+                  loading ? (
+                    <View className="mt-1">
+                      <AdminSkeletonBlock width={54} height={24} radius={5} />
+                    </View>
+                  ) : stat.value
+                }
+                description="Customer feedback"
+                icon={StatIcon}
+                color={stat.color}
+                borderColor={stat.color === '#F59E0B' ? '#FDECC8' : '#FCE6D7'}
+                watermarkColor={stat.color === '#F59E0B' ? '#FFF4D8' : '#FCE6D7'}
+              />
             );
           })}
         </View>

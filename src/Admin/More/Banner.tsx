@@ -38,7 +38,7 @@ import api, {
   invalidateApiResponseCache,
 } from '../../api';
 import TopHeader from '../Navigation/TopHeader';
-import { AdminListSkeleton, AdminSkeletonBlock } from '../Navigation/AdminSkeletons';
+import { AdminListSkeleton, AdminStatCard, AdminSkeletonBlock } from '../Navigation/AdminSkeletons';
 
 type Offer = {
   id: number | string;
@@ -541,21 +541,9 @@ export default function BannerScreen({ onBackPress }: Props) {
         }
         contentContainerClassName="px-4 pb-[130px]"
         style={{ paddingTop: insets.top + 76 }}>
-        <View className="mb-4 flex-row justify-between">
-          <View className="h-[118px] w-[49%] justify-center rounded-[16px] border border-[#ECE8DF] bg-white px-3 shadow-sm elevation-[3]">
-            <Tag size={18} color="#C2410C" />
-            <Text className="mt-3 text-[20px] font-black text-[#17191C]">
-              {offers.length}
-            </Text>
-            <Text className="mt-1 text-[10px] text-[#64748B]">Offers</Text>
-          </View>
-          <View className="h-[118px] w-[49%] justify-center rounded-[16px] border border-[#ECE8DF] bg-white px-3 shadow-sm elevation-[3]">
-            <ImagePlus size={18} color="#C2410C" />
-            <Text className="mt-3 text-[20px] font-black text-[#17191C]">
-              {banners.length}
-            </Text>
-            <Text className="mt-1 text-[10px] text-[#64748B]">Banners</Text>
-          </View>
+        <View className="mb-4 flex-row flex-wrap justify-between">
+          <AdminStatCard label="Offers" value={offers.length} description="Active promotions" icon={Tag} color="#C2410C" />
+          <AdminStatCard label="Banners" value={banners.length} description="Storefront banners" icon={ImagePlus} color="#2563EB" borderColor="#DBEAFE" watermarkColor="#E8F1FF" />
         </View>
 
         {loading ? (

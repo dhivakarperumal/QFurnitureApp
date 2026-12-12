@@ -26,7 +26,7 @@ import api, {
   invalidateApiResponseCache,
 } from '../../api';
 import TopHeader from '../Navigation/TopHeader';
-import { AdminCatalogSkeleton } from '../Navigation/AdminSkeletons';
+import { AdminCatalogSkeleton, AdminStatCard } from '../Navigation/AdminSkeletons';
 
 type Category = {
   id: number | string;
@@ -259,17 +259,23 @@ export default function Categery({
           contentContainerClassName="px-4 pb-[255px]"
           style={{ paddingTop: insets.top + 72 }}>
          
-          <View className="mb-3 flex-row justify-between">
-            <View className="h-[118px] w-[49%] justify-center rounded-[16px] border border-[#ECE8DF] bg-white px-3 shadow-sm elevation-[3]">
-              <Text className="text-[11px] font-bold text-[#64748B]">Total Categories</Text>
-              <Text className="mt-1 text-[24px] font-black text-[#17191C]">{categories.length}</Text>
-              <Text className="mt-1 text-[9px] text-[#94A3B8]">Furniture categories</Text>
-            </View>
-            <View className="h-[118px] w-[49%] justify-center rounded-[16px] border border-[#ECE8DF] bg-white px-3 shadow-sm elevation-[3]">
-              <Text className="text-[11px] font-bold text-[#64748B]">Visible Categories</Text>
-              <Text className="mt-1 text-[24px] font-black text-[#17191C]">{filteredCategories.length}</Text>
-              <Text className="mt-1 text-[9px] text-[#94A3B8]">After search filter</Text>
-            </View>
+          <View className="mb-3 flex-row flex-wrap justify-between">
+            <AdminStatCard
+              label="Total Categories"
+              value={categories.length}
+              description="Furniture categories"
+              icon={LayoutGrid}
+              color="#F97316"
+            />
+            <AdminStatCard
+              label="Visible Categories"
+              value={filteredCategories.length}
+              description="After search filter"
+              icon={Search}
+              color="#2563EB"
+              borderColor="#DBEAFE"
+              watermarkColor="#E8F1FF"
+            />
           </View>
 
           <View className="mb-4 flex-row items-center rounded-[14px] bg-white px-3">
