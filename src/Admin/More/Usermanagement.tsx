@@ -11,13 +11,13 @@ import {
   Modal,
   Pressable,
   RefreshControl,
-  ScrollView,
   Text,
   TextInput,
   View,
 } from 'react-native';
 import KeyboardAwareScrollView from '../../components/KeyboardAwareScrollView';
 import {
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Search,
@@ -106,6 +106,12 @@ export default function Usermanagement({
   const [search, setSearch] = useState('');
   const [selectedTab, setSelectedTab] = useState<'All' | 'New'>('All');
   const [selectedRole, setSelectedRole] = useState('all');
+  const [selectedStatus, setSelectedStatus] = useState<
+    'All' | 'Active' | 'Inactive'
+  >('All');
+  const [filterPicker, setFilterPicker] = useState<
+    'role' | 'status' | null
+  >(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [viewingUser, setViewingUser] = useState<UserRecord | null>(null);
 
@@ -147,7 +153,7 @@ export default function Usermanagement({
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [search, selectedTab, selectedRole]);
+  }, [search, selectedTab, selectedRole, selectedStatus]);
 
   const activeUsers = users.filter(
     user => getUserStatus(user) === 'Active',
@@ -169,9 +175,11 @@ export default function Usermanagement({
       const matchesDate = selectedTab === 'All' || isToday(user.created_at);
       const matchesRole =
         selectedRole === 'all' || user.role?.toLowerCase() === selectedRole;
-      return matchesSearch && matchesDate && matchesRole;
+      const matchesStatus =
+        selectedStatus === 'All' || getUserStatus(user) === selectedStatus;
+      return matchesSearch && matchesDate && matchesRole && matchesStatus;
     });
-  }, [users, search, selectedTab, selectedRole]);
+  }, [users, search, selectedTab, selectedRole, selectedStatus]);
 
   const totalPages = Math.max(1, Math.ceil(filteredUsers.length / pageSize));
   const pageUsers = filteredUsers.slice(
@@ -186,6 +194,20 @@ export default function Usermanagement({
     { value: 'manager', label: 'Manager' },
     { value: 'dealer', label: 'Dealer' },
   ];
+  const roleFilterOptions = roles.map(role => ({
+    label: role.label,
+    value: role.value,
+  }));
+  const filterOptions =
+    filterPicker === 'role'
+      ? roleFilterOptions
+      : [
+          { label: 'All statuses', value: 'All' },
+          { label: 'Active', value: 'Active' },
+          { label: 'Inactive', value: 'Inactive' },
+        ];
+  const selectedRoleLabel =
+    roles.find(role => role.value === selectedRole)?.label ?? 'All roles';
 
   return (
     <View className="flex-1 bg-[#F7F8FA]">
@@ -286,8 +308,8 @@ export default function Usermanagement({
           })}
         </View>
 
-        <View className="mb-3 rounded-[16px] border border-[#E2E8F0] bg-white p-3">
-          <View className="mb-3 h-[46px] flex-row items-center rounded-[12px] bg-[#F8FAFC] px-3">
+        <View className="mb-4 rounded-[18px] border border-[#ECE8DF] bg-white p-3">
+          <View className="mb-3 h-[46px] flex-row items-center rounded-[14px] bg-[#F5F7F8] px-3">
             <Search size={18} color="#94A3B8" />
             <TextInput
               value={search}
@@ -296,6 +318,46 @@ export default function Usermanagement({
               placeholderTextColor="#94A3B8"
               className="ml-2 flex-1 text-[12px] text-[#17191C]"
             />
+          </View>
+          <View className="mb-3 flex-row justify-between">
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Filter by role: ${selectedRoleLabel}`}
+              onPress={() => setFilterPicker('role')}
+              className="h-[50px] w-[48.5%] flex-row items-center justify-between rounded-[12px] border border-[#E2E8F0] bg-white px-3"
+            >
+              <View className="flex-1 pr-2">
+                <Text className="text-[8px] font-bold uppercase tracking-[0.5px] text-[#94A3B8]">
+                  Role
+                </Text>
+                <Text
+                  numberOfLines={1}
+                  className="mt-0.5 text-[10px] font-semibold text-[#334155]"
+                >
+                  {selectedRoleLabel}
+                </Text>
+              </View>
+              <ChevronDown size={16} color="#64748B" />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Filter by status: ${selectedStatus}`}
+              onPress={() => setFilterPicker('status')}
+              className="h-[50px] w-[48.5%] flex-row items-center justify-between rounded-[12px] border border-[#E2E8F0] bg-white px-3"
+            >
+              <View className="flex-1 pr-2">
+                <Text className="text-[8px] font-bold uppercase tracking-[0.5px] text-[#94A3B8]">
+                  Status
+                </Text>
+                <Text
+                  numberOfLines={1}
+                  className="mt-0.5 text-[10px] font-semibold text-[#334155]"
+                >
+                  {selectedStatus === 'All' ? 'All statuses' : selectedStatus}
+                </Text>
+              </View>
+              <ChevronDown size={16} color="#64748B" />
+            </Pressable>
           </View>
           <View className="mb-3 flex-row rounded-[11px] bg-[#F1F5F9] p-1">
             {[
@@ -321,29 +383,9 @@ export default function Usermanagement({
               </Pressable>
             ))}
           </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            {roles.map(role => (
-              <Pressable
-                key={role.value}
-                onPress={() => setSelectedRole(role.value)}
-                className={`mr-2 rounded-full border px-3 py-2 ${
-                  selectedRole === role.value
-                    ? 'border-[#F97316] bg-[#FFF7ED]'
-                    : 'border-[#E2E8F0] bg-white'
-                }`}
-              >
-                <Text
-                  className={`text-[10px] font-bold ${
-                    selectedRole === role.value
-                      ? 'text-[#C2410C]'
-                      : 'text-[#64748B]'
-                  }`}
-                >
-                  {role.label}
-                </Text>
-              </Pressable>
-            ))}
-          </ScrollView>
+          <Text className="text-[11px] font-semibold text-[#94A3B8]">
+            {loading ? 'Loading users...' : `${filteredUsers.length} users`}
+          </Text>
         </View>
 
         {loadError && users.length > 0 ? (
@@ -503,6 +545,63 @@ export default function Usermanagement({
           </View>
         ) : null}
       </KeyboardAwareScrollView>
+
+      <Modal
+        visible={filterPicker !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setFilterPicker(null)}
+      >
+        <Pressable
+          onPress={() => setFilterPicker(null)}
+          className="flex-1 justify-center bg-[#17191C]/60 px-5"
+        >
+          <Pressable
+            onPress={event => event.stopPropagation()}
+            className="rounded-[18px] bg-white p-4"
+          >
+            <Text className="mb-3 text-[15px] font-black text-[#17191C]">
+              Filter users by {filterPicker === 'role' ? 'role' : 'status'}
+            </Text>
+            {filterOptions.map(option => {
+              const isSelected =
+                filterPicker === 'role'
+                  ? selectedRole === option.value
+                  : selectedStatus === option.value;
+              return (
+                <Pressable
+                  key={option.value}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isSelected }}
+                  onPress={() => {
+                    if (filterPicker === 'role') {
+                      setSelectedRole(option.value);
+                    } else if (
+                      option.value === 'All' ||
+                      option.value === 'Active' ||
+                      option.value === 'Inactive'
+                    ) {
+                      setSelectedStatus(option.value);
+                    }
+                    setFilterPicker(null);
+                  }}
+                  className="border-b border-[#F1F5F9] py-3"
+                >
+                  <Text
+                    className={`text-[13px] ${
+                      isSelected
+                        ? 'font-bold text-[#C2410C]'
+                        : 'font-medium text-[#334155]'
+                    }`}
+                  >
+                    {option.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       <Modal
         visible={viewingUser !== null}

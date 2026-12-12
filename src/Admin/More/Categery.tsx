@@ -313,25 +313,30 @@ export default function Categery({
             />
           </View>
 
-          <View className="mb-4 flex-row items-center">
-            <View className="mr-2 flex-1 flex-row items-center rounded-[14px] bg-white px-3">
+          <View className="mb-4 rounded-[18px] border border-[#ECE8DF] bg-white p-3">
+            <View className="mb-3 h-[46px] flex-row items-center rounded-[14px] bg-[#F5F7F8] px-3">
               <Search size={18} color="#94A3B8" />
               <TextInput
                 value={search}
                 onChangeText={setSearch}
                 placeholder="Search categories by name or ID"
                 placeholderTextColor="#94A3B8"
-                className="ml-2 h-[48px] flex-1 text-[12px] text-[#17191C]"
+                className="ml-2 flex-1 text-[12px] text-[#17191C]"
               />
             </View>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`Filter category status: ${statusFilter}`}
               onPress={() => setStatusFilterOpen(true)}
-              className="h-[48px] flex-row items-center rounded-[14px] border border-[#E2E8F0] bg-white px-3">
-              <Text className="mr-2 text-[10px] font-bold text-[#475569]">
-                {statusFilter === 'All' ? 'Status' : statusFilter}
-              </Text>
+              className="h-[50px] flex-row items-center justify-between rounded-[12px] border border-[#E2E8F0] bg-white px-3">
+              <View>
+                <Text className="text-[8px] font-bold uppercase tracking-[0.5px] text-[#94A3B8]">
+                  Status
+                </Text>
+                <Text className="mt-0.5 text-[10px] font-semibold text-[#334155]">
+                  {statusFilter === 'All' ? 'All statuses' : statusFilter}
+                </Text>
+              </View>
               <ChevronDown size={15} color="#64748B" />
             </Pressable>
           </View>
