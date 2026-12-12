@@ -33,6 +33,7 @@ type ProductForm = {
   subcategory: string;
   brand: string;
   model_number: string;
+  product_type: 'Standard' | 'Variable Product';
   description: string;
   tags: string;
   status: 'Active' | 'Inactive' | 'Draft';
@@ -85,6 +86,7 @@ const initialForm: ProductForm = {
   subcategory: '',
   brand: '',
   model_number: '',
+  product_type: 'Standard',
   description: '',
   tags: '',
   status: 'Active',
@@ -191,6 +193,9 @@ export default function AddProduct({
   const [mainImageIndex, setMainImageIndex] = useState(0);
   const [categoryPickerOpen, setCategoryPickerOpen] = useState(false);
   const [subcategoryPickerOpen, setSubcategoryPickerOpen] = useState(false);
+  const [productOptionPicker, setProductOptionPicker] = useState<
+    'product_type' | 'status' | null
+  >(null);
   const [loadingCategories, setLoadingCategories] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -400,7 +405,7 @@ export default function AddProduct({
         selling_price_mode: 'auto',
         total_stock: String(Number(form.total_stock) || 0),
         rating: rating.toFixed(1),
-        product_type: 'Standard',
+        product_type: form.product_type,
         material: form.material_type,
         images: savedImages,
         image_roles: savedImages.map(() => 'Product view'),
@@ -574,6 +579,74 @@ export default function AddProduct({
     </Modal>
   );
 
+  const productOptionValues =
+    productOptionPicker === 'product_type'
+      ? [
+          { label: 'Standard Product', value: 'Standard' },
+          { label: 'Variable Product', value: 'Variable Product' },
+        ]
+      : [
+          { label: 'Active', value: 'Active' },
+          { label: 'Inactive', value: 'Inactive' },
+          { label: 'Draft', value: 'Draft' },
+        ];
+
+  const productOptionTitle =
+    productOptionPicker === 'product_type' ? 'Product type' : 'Product status';
+
+  const selectedProductOption =
+    productOptionPicker === 'product_type' ? form.product_type : form.status;
+
+  const selectProductOption = (value: string) => {
+    if (productOptionPicker === 'product_type') {
+      if (value === 'Standard' || value === 'Variable Product') {
+        updateForm('product_type', value);
+      }
+    } else if (productOptionPicker === 'status') {
+      if (value === 'Active' || value === 'Inactive' || value === 'Draft') {
+        updateForm('status', value);
+      }
+    }
+    setProductOptionPicker(null);
+  };
+
+  const productOptionModal = (
+    <Modal
+      visible={productOptionPicker !== null}
+      transparent
+      animationType="fade"
+      onRequestClose={() => setProductOptionPicker(null)}>
+      <Pressable
+        onPress={() => setProductOptionPicker(null)}
+        className="flex-1 justify-center bg-black/50 px-5">
+        <Pressable
+          onPress={event => event.stopPropagation()}
+          className="rounded-[18px] bg-white p-4">
+          <Text className="mb-3 text-[15px] font-black text-[#17191C]">
+            Select {productOptionTitle.toLowerCase()}
+          </Text>
+          {productOptionValues.map(option => (
+            <Pressable
+              key={option.value}
+              accessibilityRole="button"
+              accessibilityState={{ selected: selectedProductOption === option.value }}
+              onPress={() => selectProductOption(option.value)}
+              className="border-b border-[#F1F5F9] py-3">
+              <Text
+                className={`text-[13px] ${
+                  selectedProductOption === option.value
+                    ? 'font-bold text-[#C2410C]'
+                    : 'font-medium text-[#334155]'
+                }`}>
+                {option.label}
+              </Text>
+            </Pressable>
+          ))}
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+
   const field = (key: keyof ProductForm, label: string, numeric = false) => (
     <Field
       label={label}
@@ -689,8 +762,41 @@ export default function AddProduct({
           ) : null}
           {field('brand', 'Brand name')}
           {field('model_number', 'Model number')}
+          <Text className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.5px] text-[#64748B]">
+            Product type
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Product type: ${
+              form.product_type === 'Standard'
+                ? 'Standard Product'
+                : 'Variable Product'
+            }`}
+            onPress={() => setProductOptionPicker('product_type')}
+            className="mb-3 min-h-[46px] flex-row items-center justify-between rounded-[11px] border border-[#E2E8F0] bg-white px-3">
+            <Text className="text-[12px] text-[#17191C]">
+              {form.product_type === 'Standard'
+                ? 'Standard Product'
+                : 'Variable Product'}
+            </Text>
+            <ChevronDown size={17} color="#64748B" />
+          </Pressable>
+          <Text className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.5px] text-[#64748B]">
+            Product status
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Product status: ${form.status}`}
+            onPress={() => setProductOptionPicker('status')}
+            className="mb-3 min-h-[46px] flex-row items-center justify-between rounded-[11px] border border-[#E2E8F0] bg-white px-3">
+            <Text className="text-[12px] text-[#17191C]">{form.status}</Text>
+            <ChevronDown size={17} color="#64748B" />
+          </Pressable>
           {field('rating', 'Product rating (1–5)', true)}
           {field('tags', 'Product tags')}
+          <Text className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.5px] text-[#64748B]">
+            Product description
+          </Text>
           <TextInput
             value={form.description}
             onChangeText={value => updateForm('description', value)}
@@ -700,27 +806,6 @@ export default function AddProduct({
             textAlignVertical="top"
             className={`${fieldClass} mb-3 min-h-[88px] py-3`}
           />
-          <View className="mb-1 flex-row flex-wrap">
-            {(['Active', 'Inactive', 'Draft'] as const).map(status => (
-              <Pressable
-                key={status}
-                accessibilityRole="button"
-                accessibilityState={{ selected: form.status === status }}
-                onPress={() => updateForm('status', status)}
-                className={`mb-2 mr-2 rounded-full border px-3 py-2 ${
-                  form.status === status
-                    ? 'border-[#C2410C] bg-[#FFF7ED]'
-                    : 'border-[#E2E8F0] bg-white'
-                }`}>
-                <Text
-                  className={`text-[10px] font-bold ${
-                    form.status === status ? 'text-[#9A3412]' : 'text-[#64748B]'
-                  }`}>
-                  {status}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
           {[
             ['Featured', 'featured'],
             ['Trending', 'trending_product'],
@@ -927,6 +1012,7 @@ export default function AddProduct({
       </View>
       {categoryOptions}
       {subcategoryOptions}
+      {productOptionModal}
     </KeyboardAvoidingView>
   );
 }
