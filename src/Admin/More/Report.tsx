@@ -701,7 +701,7 @@ export default function Report({ onBackPress }: Props) {
             colors={['#F97316']}
           />
         }
-        contentContainerClassName="px-4 pb-10"
+        contentContainerClassName="px-4 pb-[255px]"
         style={{ paddingTop: insets.top + 76 }}>
         <View className="mb-4">
           <Text className="mb-2 text-[12px] font-black text-[#17191C]">
