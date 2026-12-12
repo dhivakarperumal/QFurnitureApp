@@ -926,7 +926,10 @@ export default function AddProduct({
         className="flex-1"
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
-        contentContainerClassName="px-4 pb-6"
+        contentContainerClassName="px-4"
+        contentContainerStyle={{
+          paddingBottom: Math.max(insets.bottom, 12) + 100,
+        }}
         style={{ paddingTop: insets.top + 76 }}>
         {loadError ? (
           <View className="mb-3 rounded-[14px] border border-[#FECACA] bg-[#FEF2F2] p-3">
