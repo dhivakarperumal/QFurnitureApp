@@ -131,7 +131,7 @@ function Field({
   label,
   value,
   onChangeText,
-  placeholder,
+  placeholder = `Enter ${label.toLowerCase()}`,
   keyboardType,
   multiline = false,
 }: {
