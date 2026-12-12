@@ -541,15 +541,15 @@ export default function BannerScreen({ onBackPress }: Props) {
         }
         contentContainerClassName="px-4 pb-[130px]"
         style={{ paddingTop: insets.top + 76 }}>
-        <View className="mb-4 flex-row">
-          <View className="mr-2 flex-1 rounded-[16px] border border-[#FCE6D7] bg-white p-3">
+        <View className="mb-4 flex-row justify-between">
+          <View className="h-[118px] w-[49%] justify-center rounded-[16px] border border-[#ECE8DF] bg-white px-3 shadow-sm elevation-[3]">
             <Tag size={18} color="#C2410C" />
             <Text className="mt-3 text-[20px] font-black text-[#17191C]">
               {offers.length}
             </Text>
             <Text className="mt-1 text-[10px] text-[#64748B]">Offers</Text>
           </View>
-          <View className="flex-1 rounded-[16px] border border-[#FCE6D7] bg-white p-3">
+          <View className="h-[118px] w-[49%] justify-center rounded-[16px] border border-[#ECE8DF] bg-white px-3 shadow-sm elevation-[3]">
             <ImagePlus size={18} color="#C2410C" />
             <Text className="mt-3 text-[20px] font-black text-[#17191C]">
               {banners.length}

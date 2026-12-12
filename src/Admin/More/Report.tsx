@@ -792,18 +792,14 @@ export default function Report({ onBackPress }: Props) {
           ) : null}
         </View>
 
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          className="mb-4"
-          contentContainerClassName="pr-1">
+        <View className="mb-4 flex-row flex-wrap justify-between">
           {SUMMARY_CARDS.map(([key, label, isMoney], index) => {
             const value = summary?.[key];
             const incomplete = value === null;
             return (
               <View
                 key={key}
-                className="mr-2 min-h-[96px] w-[142px] justify-center rounded-[16px] border border-[#ECE8E2] bg-white p-3">
+                className="mb-3 h-[118px] w-[49%] justify-center rounded-[16px] border border-[#ECE8DF] bg-white px-3 shadow-sm elevation-[3]">
                 <Text
                   numberOfLines={1}
                   className="text-[10px] font-bold text-[#64748B]">
@@ -838,7 +834,7 @@ export default function Report({ onBackPress }: Props) {
               </View>
             );
           })}
-        </ScrollView>
+        </View>
 
         <View className="mb-4 rounded-[16px] border border-[#ECE8E2] bg-white p-4">
           <Text className="mb-3 text-[12px] font-black text-[#17191C]">

@@ -1104,7 +1104,7 @@ function SummaryCard({
   compact?: boolean;
 }) {
   return (
-    <View className={`flex-1 rounded-xl border border-[#FCE6D7] bg-white p-3 ${compact ? 'min-w-0' : 'min-w-[45%]'}`}>
+    <View className={`mb-3 h-[118px] justify-center rounded-[16px] border border-[#ECE8DF] bg-white px-3 shadow-sm elevation-[3] ${compact ? 'w-[49%]' : 'w-[49%]'}`}>
       <Text className="text-[11px] font-semibold text-[#64748B]">{label}</Text>
       <Text numberOfLines={1} className={`mt-1 font-black text-[#1E293B] ${compact ? 'text-xs' : 'text-xl'}`}>
         {typeof value === 'string' && value.startsWith('₹')

@@ -354,7 +354,7 @@ export default function Topheaderoffer({ onBackPress }: Props) {
         }
         contentContainerClassName="px-4 pb-[130px]"
         style={{ paddingTop: insets.top + 76 }}>
-        <View className="mb-3 flex-row">
+        <View className="mb-3 flex-row flex-wrap justify-between">
           {[
             { label: 'Total', value: offers.length, Icon: Tag, color: '#C2410C' },
             { label: 'Active', value: activeCount, Icon: BadgeCheck, color: '#15803D' },
@@ -364,8 +364,7 @@ export default function Topheaderoffer({ onBackPress }: Props) {
             <View
               key={stat.label}
               className={[
-                'flex-1 rounded-[14px] border border-[#FCE6D7] bg-white p-2.5',
-                index ? 'ml-2' : '',
+                'mb-3 h-[118px] w-[49%] justify-center rounded-[16px] border border-[#ECE8DF] bg-white px-3 shadow-sm elevation-[3]',
               ].join(' ')}>
               <stat.Icon size={17} color={stat.color} />
               <Text className="mt-2 text-[18px] font-black text-[#17191C]">

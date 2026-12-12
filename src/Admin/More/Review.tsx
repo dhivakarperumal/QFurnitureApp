@@ -630,11 +630,7 @@ export default function Review({
           />
         }
       >
-        <KeyboardAwareScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          className="mb-3"
-        >
+        <View className="mb-3 flex-row flex-wrap justify-between">
           {[
             {
               label: 'Total reviews',
@@ -659,7 +655,7 @@ export default function Review({
             return (
               <View
                 key={stat.label}
-                className="relative mr-3 h-[110px] w-[180px] justify-center overflow-hidden rounded-[15px] border border-[#FCE6D7] bg-white pl-3 pr-2 shadow-sm elevation-[2]"
+                className="relative mb-3 h-[118px] w-[49%] justify-center overflow-hidden rounded-[16px] border border-[#ECE8DF] bg-white pl-3 pr-2 shadow-sm elevation-[3]"
               >
                 <View
                   className="absolute left-0 top-[14px] h-[82px] w-[4px] rounded-r-full"
@@ -696,7 +692,7 @@ export default function Review({
               </View>
             );
           })}
-        </KeyboardAwareScrollView>
+        </View>
 
         <View className="mb-3 rounded-[15px] border border-[#E2E8F0] bg-white p-3">
           <View className="mb-3 h-[44px] flex-row items-center rounded-[11px] bg-[#F8FAFC] px-3">
