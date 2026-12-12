@@ -27,11 +27,8 @@ import api, {
 } from '../../api';
 import KeepAliveScreen from '../Navigation/KeepAliveScreen';
 import ProductsDetails from './ProductsDetails';
-import {
-  AdminCatalogSkeleton,
-  AdminSkeletonBlock,
-} from '../Navigation/AdminSkeletons';
-import { Plus } from 'lucide-react-native';
+import { AdminCatalogSkeleton } from '../Navigation/AdminSkeletons';
+import { ChevronDown, Plus } from 'lucide-react-native';
 
 export type Product = {
   id: number | string;
@@ -99,7 +96,6 @@ type CatalogResponse = {
 };
 
 type ProductsProps = {
-  onActionPress?: (label: string) => void;
   onAddProductPress?: () => void;
   refreshKey?: number;
   onDetailsVisibilityChange?: (visible: boolean) => void;
@@ -333,7 +329,6 @@ function ComboItemPreview({
 }
 
 export default function Products({
-  onActionPress,
   onAddProductPress,
   refreshKey = 0,
   onDetailsVisibilityChange,
@@ -346,8 +341,9 @@ export default function Products({
   const [searchTerm, setSearchTerm] = useState('');
   const [status, setStatus] = useState<'All' | Product['status']>('All');
   const [categoryFilter, setCategoryFilter] = useState('');
-  const [categoryPickerOpen, setCategoryPickerOpen] = useState(false);
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [filterPicker, setFilterPicker] = useState<'category' | 'status' | null>(
+    null,
+  );
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -538,6 +534,26 @@ export default function Products({
     'Low Stock',
     'Out of Stock',
   ];
+  const filterOptions =
+    filterPicker === 'category'
+      ? [
+          {
+            label: 'All categories',
+            select: () => setCategoryFilter(''),
+          },
+          ...categories.map(category => ({
+            label: category,
+            select: () => setCategoryFilter(category),
+          })),
+        ]
+      : statuses.map(item => ({
+          label: item,
+          select: () => setStatus(item),
+        }));
+  const selectedFilterLabel =
+    filterPicker === 'category'
+      ? categoryFilter || 'All categories'
+      : status;
 
   return (
     <View className="flex-1">
@@ -627,73 +643,49 @@ export default function Products({
             />
           </View>
 
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            className="mb-2"
-          >
-            {statuses.map(item => (
-              <Pressable
-                key={item}
-                onPress={() => setStatus(item)}
-                className={[
-                  'mr-2 h-[38px] justify-center rounded-full border px-4',
-                  status === item
-                    ? 'border-[#17191C] bg-[#17191C]'
-                    : 'border-[#E2E8F0] bg-white',
-                ].join(' ')}
-              >
-                <Text
-                  className={[
-                    'text-[11px] font-bold',
-                    status === item ? 'text-white' : 'text-[#64748B]',
-                  ].join(' ')}
-                >
-                  {item}
+          <View className="mb-3 flex-row justify-between">
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Filter by category: ${categoryFilter || 'All categories'}`}
+              onPress={() => setFilterPicker('category')}
+              className="h-[50px] w-[48.5%] flex-row items-center justify-between rounded-[12px] border border-[#E2E8F0] bg-white px-3">
+              <View className="flex-1 pr-2">
+                <Text className="text-[8px] font-bold uppercase tracking-[0.5px] text-[#94A3B8]">
+                  Category
                 </Text>
-              </Pressable>
-            ))}
-          </ScrollView>
+                <Text
+                  numberOfLines={1}
+                  className="mt-0.5 text-[10px] font-semibold text-[#334155]">
+                  {categoryFilter || 'All categories'}
+                </Text>
+              </View>
+              <ChevronDown size={16} color="#64748B" />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Filter by status: ${status}`}
+              onPress={() => setFilterPicker('status')}
+              className="h-[50px] w-[48.5%] flex-row items-center justify-between rounded-[12px] border border-[#E2E8F0] bg-white px-3">
+              <View className="flex-1 pr-2">
+                <Text className="text-[8px] font-bold uppercase tracking-[0.5px] text-[#94A3B8]">
+                  Status
+                </Text>
+                <Text
+                  numberOfLines={1}
+                  className="mt-0.5 text-[10px] font-semibold text-[#334155]">
+                  {status}
+                </Text>
+              </View>
+              <ChevronDown size={16} color="#64748B" />
+            </Pressable>
+          </View>
 
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Filter by category: ${categoryFilter || 'All categories'}`}
-            onPress={() => setCategoryPickerOpen(true)}
-            className="mb-3 h-[42px] flex-row items-center justify-between rounded-[12px] border border-[#E2E8F0] bg-white px-3">
-            <Text className="text-[11px] font-semibold text-[#64748B]">
-              Category: {categoryFilter || 'All categories'}
-            </Text>
-            <Text className="text-[14px] font-bold text-[#64748B]">⌄</Text>
-          </Pressable>
-
-          <View className="flex-row items-center justify-between">
+          <View className="flex-row items-center">
             <Text className="text-[11px] font-semibold text-[#94A3B8]">
               {loading
                 ? 'Loading products and combos...'
                 : `${filteredProducts.length} items`}
             </Text>
-            <View className="flex-row rounded-[12px] bg-[#EDF1F3] p-1">
-              <Pressable
-                accessibilityLabel="Grid view"
-                onPress={() => setViewMode('grid')}
-                className={[
-                  'h-[38px] w-[42px] items-center justify-center rounded-[9px]',
-                  viewMode === 'grid' ? 'bg-white' : '',
-                ].join(' ')}
-              >
-                <Text className="text-[17px] text-[#17191C]">▦</Text>
-              </Pressable>
-              <Pressable
-                accessibilityLabel="List view"
-                onPress={() => setViewMode('list')}
-                className={[
-                  'h-[38px] w-[42px] items-center justify-center rounded-[9px]',
-                  viewMode === 'list' ? 'bg-white' : '',
-                ].join(' ')}
-              >
-                <Text className="text-[20px] text-[#17191C]">☷</Text>
-              </Pressable>
-            </View>
           </View>
         </View>
 
@@ -712,28 +704,7 @@ export default function Products({
         ) : null}
 
         {loading ? (
-          viewMode === 'grid' ? (
-            <AdminCatalogSkeleton count={6} />
-          ) : (
-            <View>
-              {[0, 1, 2, 3, 4].map(index => (
-                <View key={index} className="mb-3 rounded-[18px] border border-[#ECE8DF] bg-white p-3">
-                  <View className="flex-row items-center">
-                    <AdminSkeletonBlock width={72} height={72} radius={12} />
-                    <View className="ml-3 flex-1">
-                      <AdminSkeletonBlock width="70%" height={13} />
-                      <View className="mt-2">
-                        <AdminSkeletonBlock width="45%" height={9} />
-                      </View>
-                      <View className="mt-3">
-                        <AdminSkeletonBlock width="38%" height={16} />
-                      </View>
-                    </View>
-                  </View>
-                </View>
-              ))}
-            </View>
-          )
+          <AdminCatalogSkeleton count={6} />
         ) : loadError && products.length === 0 ? (
           <View className="items-center rounded-[18px] border border-[#ECE8DF] bg-white px-5 py-12">
             <Text className="text-center text-[13px] text-[#64748B]">
@@ -757,7 +728,7 @@ export default function Products({
               Try adjusting your search or filters
             </Text>
           </View>
-        ) : viewMode === 'grid' ? (
+        ) : (
           <View className="flex-row flex-wrap justify-between">
             {filteredProducts.map(product => (
               <View
@@ -874,150 +845,43 @@ export default function Products({
               </View>
             ))}
           </View>
-        ) : (
-          <View>
-            {filteredProducts.map(product => (
-              <View
-                key={`${product.itemType}-${product.id}`}
-                className="mb-3 flex-row items-center rounded-[16px] border border-[#ECE8DF] bg-white p-3 shadow-sm elevation-[1]"
-              >
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`View ${product.name} details`}
-                  onPress={() => {
-                    onActionPress?.(product.name);
-                    showProductDetails(product);
-                  }}
-                  className="flex-1 flex-row items-center"
-                >
-                  <Image
-                    source={
-                      product.imageUri
-                        ? { uri: product.imageUri }
-                        : require('../../Assert/images/Cozy Mustard Armchair Living Room.png')
-                    }
-                    accessibilityLabel={`${product.name} image`}
-                    resizeMode="cover"
-                    className="mr-3 h-[68px] w-[68px] rounded-[13px]"
-                  />
-                  <View className="flex-1 pr-2">
-                    <View className="flex-row items-center">
-                      <View
-                        className={`mr-2 rounded-full px-2 py-1 ${
-                          product.itemType === 'Combo'
-                            ? 'bg-[#FFF7ED]'
-                            : 'bg-[#F1F5F9]'
-                        }`}
-                      >
-                        <Text
-                          className={`text-[7px] font-bold ${
-                            product.itemType === 'Combo'
-                              ? 'text-[#C2410C]'
-                              : 'text-[#475569]'
-                          }`}
-                        >
-                          {product.itemType === 'Combo' ? 'Combo' : 'Single'}
-                        </Text>
-                      </View>
-                      <Text
-                        numberOfLines={1}
-                        className="flex-1 text-[9px] font-bold uppercase text-[#F59E0B]"
-                      >
-                        {product.category}
-                      </Text>
-                    </View>
-                    <Text
-                      numberOfLines={1}
-                      className="mt-0.5 text-[13px] font-black text-[#17191C]"
-                    >
-                      {product.name}
-                    </Text>
-                    <Text className="mt-1 text-[10px] text-[#94A3B8]">
-                      {product.itemType === 'Combo' ? 'Code: ' : 'SKU: '}
-                      {product.sku}
-                    </Text>
-                    {product.itemType === 'Combo' ? (
-                      <ComboItemPreview items={product.comboItems} />
-                    ) : null}
-                    <View className="mt-2 flex-row items-center">
-                      <Text className="mr-2 text-[12px] font-black text-[#17191C]">
-                        {formatRupees(product.price)}
-                      </Text>
-                      <View
-                        className="rounded-full px-2 py-0.5"
-                        style={{
-                          backgroundColor:
-                            statusStyles[product.status].background,
-                        }}
-                      >
-                        <Text
-                          className="text-[8px] font-bold"
-                          style={{ color: statusStyles[product.status].color }}
-                        >
-                          {product.status}
-                        </Text>
-                      </View>
-                    </View>
-                  </View>
-                </Pressable>
-                {product.itemType === 'Combo' ? (
-                  <View className="ml-2 min-w-[45px] items-center">
-                    <Text className="text-[12px] font-black text-[#B45309]">
-                      {product.stock}
-                    </Text>
-                    <Text className="text-[8px] text-[#94A3B8]">available</Text>
-                  </View>
-                ) : (
-                  <Pressable
-                    accessibilityLabel={`Edit stock for ${product.name}`}
-                    onPress={() => openStockEditor(product)}
-                    className="ml-2 h-[40px] w-[40px] items-center justify-center rounded-full bg-[#FFF3D6]"
-                  >
-                    <Text className="text-[12px] font-black text-[#B45309]">
-                      {product.stock}
-                    </Text>
-                  </Pressable>
-                )}
-              </View>
-            ))}
-          </View>
         )}
       </KeyboardAwareScrollView>
 
       <Modal
         transparent
         animationType="fade"
-        visible={categoryPickerOpen}
-        onRequestClose={() => setCategoryPickerOpen(false)}>
+        visible={filterPicker !== null}
+        onRequestClose={() => setFilterPicker(null)}>
         <Pressable
-          onPress={() => setCategoryPickerOpen(false)}
+          onPress={() => setFilterPicker(null)}
           className="flex-1 justify-center bg-[#17191C]/60 px-5">
           <Pressable
             onPress={event => event.stopPropagation()}
             className="max-h-[75%] rounded-[20px] bg-white p-4">
             <Text className="mb-3 text-[16px] font-black text-[#17191C]">
-              Filter by category
+              {filterPicker === 'category' ? 'Select category' : 'Select status'}
             </Text>
             <ScrollView>
-              {['', ...categories].map(category => (
+              {filterOptions.map((option, index) => (
                 <Pressable
-                  key={category || 'all-categories'}
+                  key={`${filterPicker}-${option.label}-${index}`}
                   accessibilityRole="button"
                   accessibilityState={{
-                    selected: categoryFilter === category,
+                    selected: selectedFilterLabel === option.label,
                   }}
                   onPress={() => {
-                    setCategoryFilter(category);
-                    setCategoryPickerOpen(false);
+                    option.select();
+                    setFilterPicker(null);
                   }}
                   className="border-b border-[#F1F5F9] py-3">
                   <Text
                     className={`text-[13px] ${
-                      categoryFilter === category
+                      selectedFilterLabel === option.label
                         ? 'font-bold text-[#C2410C]'
                         : 'font-medium text-[#334155]'
                     }`}>
-                    {category || 'All categories'}
+                    {option.label}
                   </Text>
                 </Pressable>
               ))}

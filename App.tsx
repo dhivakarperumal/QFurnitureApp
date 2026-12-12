@@ -510,7 +510,6 @@ function AppContent() {
             setAddProductRequestId(id => id + 1);
             setAddProductOpen(true);
           }}
-          onActionPress={action => console.log(action)}
           onDetailsVisibilityChange={setProductDetailsOpen}
           onHardwareBackRef={productsBackRef}
         />
