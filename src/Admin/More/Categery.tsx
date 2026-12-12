@@ -14,6 +14,9 @@ import {
 import KeyboardAwareScrollView from '../../components/KeyboardAwareScrollView';
 import { useAdminAlert } from '../Navigation/AdminAlert';
 import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   LayoutGrid,
   Pencil,
   Plus,
@@ -44,6 +47,8 @@ type CategeryProps = {
   onBackPress?: () => void;
 };
 
+const CATEGORY_PAGE_SIZE = 10;
+
 const resolveImageUri = (path?: string) => {
   if (!path) return undefined;
   if (/^https?:\/\//i.test(path)) return path;
@@ -61,6 +66,11 @@ export default function Categery({
   const hasLoadedCategories = useRef(false);
   const [categories, setCategories] = useState<Category[]>([]);
   const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<
+    'All' | 'Active' | 'Inactive'
+  >('All');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [statusFilterOpen, setStatusFilterOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -110,13 +120,36 @@ export default function Categery({
 
   const filteredCategories = useMemo(() => {
     const query = search.trim().toLowerCase();
-    if (!query) return categories;
-    return categories.filter(category =>
-      `${category.name} ${category.catId ?? ''} ${category.description ?? ''}`
-        .toLowerCase()
-        .includes(query),
-    );
-  }, [categories, search]);
+    return categories.filter(category => {
+      const matchesSearch =
+        !query ||
+        `${category.name} ${category.catId ?? ''} ${category.description ?? ''}`
+          .toLowerCase()
+          .includes(query);
+      const categoryStatus = category.status || 'Active';
+      const matchesStatus =
+        statusFilter === 'All' || categoryStatus === statusFilter;
+      return matchesSearch && matchesStatus;
+    });
+  }, [categories, search, statusFilter]);
+
+  const pageCount = Math.max(
+    1,
+    Math.ceil(filteredCategories.length / CATEGORY_PAGE_SIZE),
+  );
+  const visiblePage = Math.min(currentPage, pageCount);
+  const paginatedCategories = filteredCategories.slice(
+    (visiblePage - 1) * CATEGORY_PAGE_SIZE,
+    visiblePage * CATEGORY_PAGE_SIZE,
+  );
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, statusFilter]);
+
+  useEffect(() => {
+    if (currentPage > pageCount) setCurrentPage(pageCount);
+  }, [currentPage, pageCount]);
 
   const openCategoryForm = useCallback((category?: Category) => {
     setEditingCategory(category ?? null);
@@ -184,6 +217,7 @@ export default function Categery({
         description: '',
         subcategories: '',
       });
+      setCurrentPage(1);
     } catch (error: unknown) {
       const message =
         typeof error === 'object' &&
@@ -279,15 +313,27 @@ export default function Categery({
             />
           </View>
 
-          <View className="mb-4 flex-row items-center rounded-[14px] bg-white px-3">
-            <Search size={18} color="#94A3B8" />
-            <TextInput
-              value={search}
-              onChangeText={setSearch}
-              placeholder="Search categories"
-              placeholderTextColor="#94A3B8"
-              className="ml-2 h-[48px] flex-1 text-[13px] text-[#17191C]"
-            />
+          <View className="mb-4 flex-row items-center">
+            <View className="mr-2 flex-1 flex-row items-center rounded-[14px] bg-white px-3">
+              <Search size={18} color="#94A3B8" />
+              <TextInput
+                value={search}
+                onChangeText={setSearch}
+                placeholder="Search categories by name or ID"
+                placeholderTextColor="#94A3B8"
+                className="ml-2 h-[48px] flex-1 text-[12px] text-[#17191C]"
+              />
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Filter category status: ${statusFilter}`}
+              onPress={() => setStatusFilterOpen(true)}
+              className="h-[48px] flex-row items-center rounded-[14px] border border-[#E2E8F0] bg-white px-3">
+              <Text className="mr-2 text-[10px] font-bold text-[#475569]">
+                {statusFilter === 'All' ? 'Status' : statusFilter}
+              </Text>
+              <ChevronDown size={15} color="#64748B" />
+            </Pressable>
           </View>
 
           {loadError && categories.length > 0 ? (
@@ -327,8 +373,9 @@ export default function Categery({
               </Text>
             </View>
           ) : (
-            <View className="flex-row flex-wrap justify-between">
-              {filteredCategories.map(category => {
+            <>
+              <View className="flex-row flex-wrap justify-between">
+              {paginatedCategories.map(category => {
                 const imageUri = resolveImageUri(category.images?.[0]);
                 return (
                   <View
@@ -347,6 +394,16 @@ export default function Categery({
                       </View>
                     )}
                     <View className="p-3">
+                      <View className="mb-1.5 self-start rounded-full bg-[#F1F5F9] px-2 py-1">
+                        <Text
+                          className={`text-[8px] font-bold ${
+                            (category.status || 'Active') === 'Active'
+                              ? 'text-[#15803D]'
+                              : 'text-[#64748B]'
+                          }`}>
+                          {category.status || 'Active'}
+                        </Text>
+                      </View>
                       <Text numberOfLines={2} className="text-[13px] font-black text-[#17191C]">
                         {category.name}
                       </Text>
@@ -385,9 +442,81 @@ export default function Categery({
                   </View>
                 );
               })}
-            </View>
+              </View>
+              <View className="mb-4 mt-1 flex-row items-center justify-between rounded-[14px] border border-[#ECE8DF] bg-white px-3 py-2.5">
+                <Text className="flex-1 text-[9px] font-semibold text-[#64748B]">
+                  Showing {(visiblePage - 1) * CATEGORY_PAGE_SIZE + 1}–
+                  {Math.min(
+                    visiblePage * CATEGORY_PAGE_SIZE,
+                    filteredCategories.length,
+                  )}{' '}
+                  of {filteredCategories.length}
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Previous category page"
+                  disabled={visiblePage === 1}
+                  onPress={() =>
+                    setCurrentPage(page => Math.max(1, page - 1))
+                  }
+                  className="h-[34px] w-[34px] items-center justify-center rounded-[9px] border border-[#E2E8F0] disabled:opacity-40">
+                  <ChevronLeft size={17} color="#475569" />
+                </Pressable>
+                <Text className="mx-2 text-[9px] font-bold text-[#475569]">
+                  {visiblePage}/{pageCount}
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Next category page"
+                  disabled={visiblePage >= pageCount}
+                  onPress={() =>
+                    setCurrentPage(page => Math.min(pageCount, page + 1))
+                  }
+                  className="h-[34px] w-[34px] items-center justify-center rounded-[9px] border border-[#E2E8F0] disabled:opacity-40">
+                  <ChevronRight size={17} color="#475569" />
+                </Pressable>
+              </View>
+            </>
           )}
         </KeyboardAwareScrollView>
+
+        <Modal
+          visible={statusFilterOpen}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setStatusFilterOpen(false)}>
+          <Pressable
+            onPress={() => setStatusFilterOpen(false)}
+            className="flex-1 justify-center bg-[#17191C]/60 px-5">
+            <Pressable
+              onPress={event => event.stopPropagation()}
+              className="rounded-[18px] bg-white p-4">
+              <Text className="mb-3 text-[15px] font-black text-[#17191C]">
+                Filter categories
+              </Text>
+              {(['All', 'Active', 'Inactive'] as const).map(option => (
+                <Pressable
+                  key={option}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: statusFilter === option }}
+                  onPress={() => {
+                    setStatusFilter(option);
+                    setStatusFilterOpen(false);
+                  }}
+                  className="border-b border-[#F1F5F9] py-3">
+                  <Text
+                    className={`text-[13px] ${
+                      statusFilter === option
+                        ? 'font-bold text-[#C2410C]'
+                        : 'font-medium text-[#334155]'
+                    }`}>
+                    {option === 'All' ? 'All statuses' : option}
+                  </Text>
+                </Pressable>
+              ))}
+            </Pressable>
+          </Pressable>
+        </Modal>
 
         <Pressable
           accessibilityRole="button"
