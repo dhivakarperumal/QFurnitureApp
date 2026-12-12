@@ -18,6 +18,7 @@ import { useAdminAlert } from '../Navigation/AdminAlert';
 import {
   BadgeCheck,
   CircleAlert,
+  ChevronDown,
   Eye,
   Gift,
   Heart,
@@ -143,6 +144,7 @@ export default function Topheaderoffer({ onBackPress }: Props) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
+  const [statusFilterOpen, setStatusFilterOpen] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const [activeOffer, setActiveOffer] = useState<Offer | null>(null);
   const [viewingOffer, setViewingOffer] = useState<Offer | null>(null);
@@ -352,7 +354,7 @@ export default function Topheaderoffer({ onBackPress }: Props) {
             colors={['#F97316']}
           />
         }
-        contentContainerClassName="px-4 pb-[130px]"
+        contentContainerClassName="px-4 pb-[255px]"
         style={{ paddingTop: insets.top + 76 }}>
         <View className="mb-3 flex-row flex-wrap justify-between">
           {[
@@ -374,15 +376,15 @@ export default function Topheaderoffer({ onBackPress }: Props) {
           ))}
         </View>
 
-        <View className="mb-3 rounded-[14px] border border-[#ECE8E2] bg-white p-3">
-          <View className="flex-row items-center rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] px-3">
+        <View className="mb-4 rounded-[18px] border border-[#ECE8DF] bg-white p-3">
+          <View className="mb-3 h-[46px] flex-row items-center rounded-[14px] bg-[#F5F7F8] px-3">
             <Search size={16} color="#94A3B8" />
             <TextInput
               value={search}
               onChangeText={setSearch}
               placeholder="Search title or offer ID..."
               accessibilityLabel="Search offers"
-              className="ml-2 flex-1 py-2.5 text-[12px] text-[#1E293B]"
+              className="ml-2 flex-1 text-[12px] text-[#1E293B]"
             />
             {search ? (
               <Pressable
@@ -393,27 +395,23 @@ export default function Topheaderoffer({ onBackPress }: Props) {
               </Pressable>
             ) : null}
           </View>
-          <View className="mt-2 flex-row">
-            {(['all', 'active', 'inactive'] as const).map(filter => (
-              <Pressable
-                key={filter}
-                accessibilityRole="button"
-                accessibilityState={{ selected: statusFilter === filter }}
-                onPress={() => setStatusFilter(filter)}
-                className={[
-                  'mr-2 rounded-full px-3 py-1.5',
-                  statusFilter === filter ? 'bg-[#FFF1D6]' : 'bg-[#F1F5F9]',
-                ].join(' ')}>
-                <Text
-                  className={[
-                    'text-[10px] font-bold capitalize',
-                    statusFilter === filter ? 'text-[#C2410C]' : 'text-[#64748B]',
-                  ].join(' ')}>
-                  {filter === 'all' ? 'All statuses' : filter}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Filter offer status: ${
+              statusFilter === 'all' ? 'All statuses' : statusFilter
+            }`}
+            onPress={() => setStatusFilterOpen(true)}
+            className="h-[50px] flex-row items-center justify-between rounded-[12px] border border-[#E2E8F0] bg-white px-3">
+            <View>
+              <Text className="text-[8px] font-bold uppercase tracking-[0.5px] text-[#94A3B8]">
+                Status
+              </Text>
+              <Text className="mt-0.5 text-[10px] font-semibold capitalize text-[#334155]">
+                {statusFilter === 'all' ? 'All statuses' : statusFilter}
+              </Text>
+            </View>
+            <ChevronDown size={16} color="#64748B" />
+          </Pressable>
         </View>
 
         <View className="mb-2 flex-row items-center">
@@ -541,6 +539,45 @@ export default function Topheaderoffer({ onBackPress }: Props) {
           </View>
         )}
       </KeyboardAwareScrollView>
+
+      <Modal
+        visible={statusFilterOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setStatusFilterOpen(false)}>
+        <Pressable
+          onPress={() => setStatusFilterOpen(false)}
+          className="flex-1 justify-center bg-[#17191C]/60 px-5">
+          <Pressable
+            onPress={event => event.stopPropagation()}
+            className="rounded-[18px] bg-white p-4">
+            <Text className="mb-3 text-[15px] font-black text-[#17191C]">
+              Filter offers
+            </Text>
+            {(['all', 'active', 'inactive'] as const).map(filter => (
+              <Pressable
+                key={filter}
+                accessibilityRole="button"
+                accessibilityState={{ selected: statusFilter === filter }}
+                onPress={() => {
+                  setStatusFilter(filter);
+                  setStatusFilterOpen(false);
+                }}
+                className="border-b border-[#F1F5F9] py-3">
+                <Text
+                  className={`text-[13px] capitalize ${
+                    statusFilter === filter
+                      ? 'font-bold text-[#C2410C]'
+                      : 'font-medium text-[#334155]'
+                  }`}>
+                  {filter === 'all' ? 'All statuses' : filter}
+                </Text>
+              </Pressable>
+            ))}
+          </Pressable>
+        </Pressable>
+      </Modal>
+
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Add offer"
