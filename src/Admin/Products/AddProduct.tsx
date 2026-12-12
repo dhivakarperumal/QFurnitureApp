@@ -531,7 +531,7 @@ export default function AddProduct({
         className="flex-1"
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
-        contentContainerClassName="px-4 pb-[120px]"
+        contentContainerClassName="px-4 pb-6"
         style={{ paddingTop: insets.top + 76 }}>
         <View className="mb-3 rounded-[16px] border border-[#FCE6D7] bg-[#FFF7ED] p-4">
           <Text className="text-[14px] font-black text-[#9A3412]">
@@ -858,11 +858,15 @@ export default function AddProduct({
           {field('video_url', 'Product video URL')}
         </Section>
 
+      </KeyboardAwareScrollView>
+      <View
+        className="shrink-0 border-t border-[#E2E8F0] bg-white px-4 pt-3"
+        style={{ paddingBottom: Math.max(insets.bottom, 12) }}>
         <Pressable
           accessibilityRole="button"
           disabled={saving || loadingCategories || categories.length === 0}
           onPress={saveProduct}
-          className="mb-5 h-[50px] flex-row items-center justify-center rounded-[12px] bg-[#C2410C] disabled:opacity-60">
+          className="h-[50px] flex-row items-center justify-center rounded-[12px] bg-[#C2410C] disabled:opacity-60">
           {saving ? (
             <ActivityIndicator color="#FFFFFF" />
           ) : (
@@ -874,7 +878,7 @@ export default function AddProduct({
             </>
           )}
         </Pressable>
-      </KeyboardAwareScrollView>
+      </View>
       {categoryOptions}
     </KeyboardAvoidingView>
   );
