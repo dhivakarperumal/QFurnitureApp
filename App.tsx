@@ -595,6 +595,7 @@ function AppContent() {
           !createBillOpen &&
           !addProductOpen &&
           !productDetailsOpen &&
+          !moreDetailsOpen &&
           selectedOrder === null &&
           drawerScreen === null
         }

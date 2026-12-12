@@ -16,6 +16,7 @@ import { useAdminAlert } from '../Navigation/AdminAlert';
 import {
   LayoutGrid,
   Pencil,
+  Plus,
   Search,
   Trash2,
   X,
@@ -393,6 +394,23 @@ export default function Categery({
             </View>
           )}
         </KeyboardAwareScrollView>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Add category"
+          onPress={() => openCategoryForm()}
+          className="absolute h-[58px] w-[58px] items-center justify-center rounded-full bg-[#C2410C]"
+          style={{
+            right: 20,
+            bottom: Math.max(insets.bottom, 12) + 18,
+            elevation: 8,
+            shadowColor: '#7C2D12',
+            shadowOffset: { width: 0, height: 4 },
+            shadowOpacity: 0.25,
+            shadowRadius: 6,
+          }}>
+          <Plus size={27} color="#FFFFFF" strokeWidth={2.8} />
+        </Pressable>
 
         <Modal
           visible={categoryForm.catId !== ''}
