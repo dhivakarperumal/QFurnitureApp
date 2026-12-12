@@ -14,11 +14,10 @@ import KeyboardAwareScrollView from '../../components/KeyboardAwareScrollView';
 import { useAdminAlert } from '../Navigation/AdminAlert';
 import {
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Download,
-  Grid2X2,
-  List,
   Plus,
   Search,
   Trash2,
@@ -356,7 +355,7 @@ export default function Dealer({
   const [totalDealers, setTotalDealers] = useState(0);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<'All' | 'Active' | 'Inactive'>('All');
-  const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
+  const [statusFilterOpen, setStatusFilterOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -873,8 +872,8 @@ export default function Dealer({
           <SummaryCard label="Invoices" value={summary.invoices} />
         </View>
 
-        <View className="mb-3 rounded-2xl border border-[#FCE6D7] bg-white p-3">
-          <View className="flex-row items-center rounded-xl bg-[#F8FAFC] px-3">
+        <View className="mb-3 rounded-[18px] border border-[#ECE8DF] bg-white p-3">
+          <View className="h-[46px] flex-row items-center rounded-[14px] bg-[#F5F7F8] px-3">
             <Search size={18} color="#94A3B8" />
             <TextInput
               value={search}
@@ -892,37 +891,23 @@ export default function Dealer({
               </Pressable>
             ) : null}
           </View>
-          <View className="mt-3 flex-row items-center justify-between">
-            <View className="flex-row">
-              {statusOptions.map(value => (
-                <Pressable
-                  key={value}
-                  onPress={() => {
-                    setPage(1);
-                    setStatus(value);
-                  }}
-                  className={`mr-2 rounded-full px-3 py-2 ${status === value ? 'bg-[#1E293B]' : 'bg-[#F1F5F9]'}`}>
-                  <Text className={`text-xs font-bold ${status === value ? 'text-white' : 'text-[#475569]'}`}>
-                    {value}
-                  </Text>
-                </Pressable>
-              ))}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Filter dealer status: ${
+              status === 'All' ? 'All statuses' : status
+            }`}
+            onPress={() => setStatusFilterOpen(true)}
+            className="mt-3 h-[50px] flex-row items-center justify-between rounded-[12px] border border-[#E2E8F0] bg-white px-3">
+            <View>
+              <Text className="text-[8px] font-bold uppercase tracking-[0.5px] text-[#94A3B8]">
+                Status
+              </Text>
+              <Text className="mt-0.5 text-[10px] font-semibold text-[#334155]">
+                {status === 'All' ? 'All statuses' : status}
+              </Text>
             </View>
-            <View className="flex-row">
-              <Pressable
-                accessibilityLabel="List view"
-                onPress={() => setViewMode('list')}
-                className={`mr-1 rounded-lg p-2 ${viewMode === 'list' ? 'bg-[#FFF1D6]' : ''}`}>
-                <List size={18} color={viewMode === 'list' ? '#C2410C' : '#94A3B8'} />
-              </Pressable>
-              <Pressable
-                accessibilityLabel="Grid view"
-                onPress={() => setViewMode('grid')}
-                className={`rounded-lg p-2 ${viewMode === 'grid' ? 'bg-[#FFF1D6]' : ''}`}>
-                <Grid2X2 size={18} color={viewMode === 'grid' ? '#C2410C' : '#94A3B8'} />
-              </Pressable>
-            </View>
-          </View>
+            <ChevronDown size={16} color="#64748B" />
+          </Pressable>
           <View className="mt-3">
             <Pressable
               disabled={exporting || !totalDealers}
@@ -955,12 +940,12 @@ export default function Dealer({
             </Text>
           </View>
         ) : (
-          <View className={viewMode === 'grid' ? 'flex-row flex-wrap justify-between' : ''}>
+          <View>
             {visibleDealers.map(dealer => (
               <DealerCard
                 key={dealer.id}
                 dealer={dealer}
-                compact={viewMode === 'grid'}
+                compact={false}
                 onHistory={() => openProfile(dealer)}
                 onCreateInvoice={() => onCreateInvoice?.(dealer.id)}
                 onEdit={() => openDealerForm(dealer)}
@@ -993,6 +978,45 @@ export default function Dealer({
           </View>
         </View>
       </ScrollView>
+
+      <Modal
+        visible={statusFilterOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setStatusFilterOpen(false)}>
+        <Pressable
+          onPress={() => setStatusFilterOpen(false)}
+          className="flex-1 justify-center bg-[#17191C]/60 px-5">
+          <Pressable
+            onPress={event => event.stopPropagation()}
+            className="rounded-[18px] bg-white p-4">
+            <Text className="mb-3 text-[15px] font-black text-[#17191C]">
+              Filter dealers
+            </Text>
+            {statusOptions.map(option => (
+              <Pressable
+                key={option}
+                accessibilityRole="button"
+                accessibilityState={{ selected: status === option }}
+                onPress={() => {
+                  setPage(1);
+                  setStatus(option);
+                  setStatusFilterOpen(false);
+                }}
+                className="border-b border-[#F1F5F9] py-3">
+                <Text
+                  className={`text-[13px] ${
+                    status === option
+                      ? 'font-bold text-[#C2410C]'
+                      : 'font-medium text-[#334155]'
+                  }`}>
+                  {option === 'All' ? 'All statuses' : option}
+                </Text>
+              </Pressable>
+            ))}
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       <Pressable
         accessibilityRole="button"

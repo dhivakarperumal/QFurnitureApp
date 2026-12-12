@@ -19,6 +19,7 @@ import {
   AlertCircle,
   Boxes,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   ImagePlus,
@@ -255,6 +256,9 @@ export default function Review({
   const [stats, setStats] = useState<ReviewStats | null>(null);
   const [statusFilter, setStatusFilter] = useState<'All' | ReviewStatus>('All');
   const [ratingFilter, setRatingFilter] = useState<number | null>(null);
+  const [filterPicker, setFilterPicker] = useState<'status' | 'rating' | null>(
+    null,
+  );
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -595,6 +599,13 @@ export default function Review({
     'Published',
     'Flagged',
   ];
+  const ratingOptions: Array<{ value: number | null; label: string }> = [
+    { value: null, label: 'All ratings' },
+    ...[5, 4, 3, 2, 1].map(value => ({
+      value,
+      label: `${value} star${value > 1 ? 's' : ''}`,
+    })),
+  ];
 
   return (
     <View className="flex-1 bg-[#F7F8FA]">
@@ -679,8 +690,8 @@ export default function Review({
           })}
         </View>
 
-        <View className="mb-3 rounded-[15px] border border-[#E2E8F0] bg-white p-3">
-          <View className="mb-3 h-[44px] flex-row items-center rounded-[11px] bg-[#F8FAFC] px-3">
+        <View className="mb-4 rounded-[18px] border border-[#ECE8DF] bg-white p-3">
+          <View className="mb-3 h-[46px] flex-row items-center rounded-[14px] bg-[#F5F7F8] px-3">
             <Search size={17} color="#94A3B8" />
             <TextInput
               value={searchInput}
@@ -690,58 +701,54 @@ export default function Review({
               className="ml-2 flex-1 text-[10px] text-[#17191C]"
             />
           </View>
-          <KeyboardAwareScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            className="mb-2"
-          >
-            {filters.map(filter => (
-              <Pressable
-                key={filter}
-                onPress={() => setStatusFilter(filter)}
-                className={`mr-2 rounded-full border px-3 py-2 ${
-                  statusFilter === filter
-                    ? 'border-[#F97316] bg-[#FFF7ED]'
-                    : 'border-[#E2E8F0] bg-white'
-                }`}
-              >
-                <Text
-                  className={`text-[9px] font-bold ${
-                    statusFilter === filter
-                      ? 'text-[#C2410C]'
-                      : 'text-[#64748B]'
-                  }`}
-                >
-                  {filter}
+          <View className="flex-row justify-between">
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Filter by status: ${
+                statusFilter === 'All' ? 'All statuses' : statusFilter
+              }`}
+              onPress={() => setFilterPicker('status')}
+              className="h-[50px] w-[48.5%] flex-row items-center justify-between rounded-[12px] border border-[#E2E8F0] bg-white px-3"
+            >
+              <View className="flex-1 pr-2">
+                <Text className="text-[8px] font-bold uppercase tracking-[0.5px] text-[#94A3B8]">
+                  Status
                 </Text>
-              </Pressable>
-            ))}
-          </KeyboardAwareScrollView>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            {[null, 5, 4, 3, 2, 1].map(rating => (
-              <Pressable
-                key={rating ?? 'all'}
-                onPress={() => setRatingFilter(rating)}
-                className={`mr-2 flex-row items-center rounded-full border px-3 py-2 ${
-                  ratingFilter === rating
-                    ? 'border-[#F59E0B] bg-[#FFFBEB]'
-                    : 'border-[#E2E8F0] bg-white'
-                }`}
-              >
                 <Text
-                  className={`text-[9px] font-bold ${
-                    ratingFilter === rating
-                      ? 'text-[#B45309]'
-                      : 'text-[#64748B]'
-                  }`}
+                  numberOfLines={1}
+                  className="mt-0.5 text-[10px] font-semibold text-[#334155]"
                 >
-                  {rating
-                    ? `${rating} star${rating > 1 ? 's' : ''}`
-                    : 'All ratings'}
+                  {statusFilter === 'All' ? 'All statuses' : statusFilter}
                 </Text>
-              </Pressable>
-            ))}
-          </ScrollView>
+              </View>
+              <ChevronDown size={16} color="#64748B" />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Filter by rating: ${
+                ratingFilter === null
+                  ? 'All ratings'
+                  : `${ratingFilter} star${ratingFilter > 1 ? 's' : ''}`
+              }`}
+              onPress={() => setFilterPicker('rating')}
+              className="h-[50px] w-[48.5%] flex-row items-center justify-between rounded-[12px] border border-[#E2E8F0] bg-white px-3"
+            >
+              <View className="flex-1 pr-2">
+                <Text className="text-[8px] font-bold uppercase tracking-[0.5px] text-[#94A3B8]">
+                  Rating
+                </Text>
+                <Text
+                  numberOfLines={1}
+                  className="mt-0.5 text-[10px] font-semibold text-[#334155]"
+                >
+                  {ratingFilter === null
+                    ? 'All ratings'
+                    : `${ratingFilter} star${ratingFilter > 1 ? 's' : ''}`}
+                </Text>
+              </View>
+              <ChevronDown size={16} color="#64748B" />
+            </Pressable>
+          </View>
         </View>
 
         {loadError && hasLoadedReviews.current ? (
@@ -978,6 +985,74 @@ export default function Review({
           })
         )}
       </KeyboardAwareScrollView>
+
+      <Modal
+        visible={filterPicker !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setFilterPicker(null)}
+      >
+        <Pressable
+          onPress={() => setFilterPicker(null)}
+          className="flex-1 justify-center bg-[#17191C]/60 px-5"
+        >
+          <Pressable
+            onPress={event => event.stopPropagation()}
+            className="rounded-[18px] bg-white p-4"
+          >
+            <Text className="mb-3 text-[15px] font-black text-[#17191C]">
+              Filter reviews by {filterPicker === 'status' ? 'status' : 'rating'}
+            </Text>
+            {filterPicker === 'status'
+              ? filters.map(filter => (
+                  <Pressable
+                    key={filter}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: statusFilter === filter }}
+                    onPress={() => {
+                      setStatusFilter(filter);
+                      setFilterPicker(null);
+                    }}
+                    className="border-b border-[#F1F5F9] py-3"
+                  >
+                    <Text
+                      className={`text-[13px] ${
+                        statusFilter === filter
+                          ? 'font-bold text-[#C2410C]'
+                          : 'font-medium text-[#334155]'
+                      }`}
+                    >
+                      {filter === 'All' ? 'All statuses' : filter}
+                    </Text>
+                  </Pressable>
+                ))
+              : ratingOptions.map(option => (
+                  <Pressable
+                    key={option.label}
+                    accessibilityRole="button"
+                    accessibilityState={{
+                      selected: ratingFilter === option.value,
+                    }}
+                    onPress={() => {
+                      setRatingFilter(option.value);
+                      setFilterPicker(null);
+                    }}
+                    className="border-b border-[#F1F5F9] py-3"
+                  >
+                    <Text
+                      className={`text-[13px] ${
+                        ratingFilter === option.value
+                          ? 'font-bold text-[#C2410C]'
+                          : 'font-medium text-[#334155]'
+                      }`}
+                    >
+                      {option.label}
+                    </Text>
+                  </Pressable>
+                ))}
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       <Pressable
         accessibilityRole="button"
