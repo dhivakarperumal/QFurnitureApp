@@ -417,7 +417,15 @@ export default function Categery({
           >
             <KeyboardAwareScrollView
               keyboardShouldPersistTaps="handled"
-              className="max-h-[90%] rounded-[20px] bg-white p-5"
+              contentContainerStyle={{ flexGrow: 0 }}
+              style={{
+                alignSelf: 'center',
+                width: '100%',
+                maxHeight: '90%',
+                flexGrow: 0,
+                flexShrink: 1,
+              }}
+              className="rounded-[20px] bg-white p-5"
             >
               <View className="mb-4 flex-row items-center justify-between">
                 <Text className="text-[17px] font-black text-[#17191C]">
