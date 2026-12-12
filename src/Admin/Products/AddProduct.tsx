@@ -601,15 +601,6 @@ export default function AddProduct({
         showsVerticalScrollIndicator={false}
         contentContainerClassName="px-4 pb-6"
         style={{ paddingTop: insets.top + 76 }}>
-        <View className="mb-3 rounded-[16px] border border-[#FCE6D7] bg-[#FFF7ED] p-4">
-          <Text className="text-[14px] font-black text-[#9A3412]">
-            Create a product listing
-          </Text>
-          <Text className="mt-1 text-[10px] leading-4 text-[#7C2D12]">
-            Add clear details, pricing, and stock so customers can find the right furniture.
-          </Text>
-        </View>
-
         {loadError ? (
           <View className="mb-3 rounded-[14px] border border-[#FECACA] bg-[#FEF2F2] p-3">
             <Text className="text-[11px] text-[#B91C1C]">{loadError}</Text>
