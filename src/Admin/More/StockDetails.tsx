@@ -7,7 +7,6 @@ import {
   Pressable,
   Platform,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   Switch,
   Text,
@@ -20,6 +19,7 @@ import {
   AlertCircle,
   Boxes,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Package,
@@ -240,6 +240,7 @@ export default function StockDetails({
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [stockFilter, setStockFilter] = useState<StockFilter>('All');
+  const [filterPickerOpen, setFilterPickerOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [pagination, setPagination] = useState({ total: 0, totalPages: 1 });
@@ -684,8 +685,8 @@ export default function StockDetails({
           })}
         </View>
 
-        <View className="mb-3 rounded-[15px] border border-[#E2E8F0] bg-white p-3">
-          <View className="mb-3 h-[44px] flex-row items-center rounded-[11px] bg-[#F8FAFC] px-3">
+        <View className="mb-3 rounded-[18px] border border-[#ECE8DF] bg-white p-3">
+          <View className="mb-3 h-[46px] flex-row items-center rounded-[14px] bg-[#F5F7F8] px-3">
             <Search size={17} color="#94A3B8" />
             <TextInput
               value={searchInput}
@@ -707,27 +708,24 @@ export default function StockDetails({
               <RefreshCw size={16} color="#C2410C" />
             </Pressable>
           </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            {visibleFilters.map(filter => (
-              <Pressable
-                key={filter}
-                onPress={() => setStockFilter(filter)}
-                className={`mr-2 rounded-full border px-3 py-2 ${
-                  stockFilter === filter
-                    ? 'border-[#F97316] bg-[#FFF7ED]'
-                    : 'border-[#E2E8F0] bg-white'
-                }`}
-              >
-                <Text
-                  className={`text-[9px] font-bold ${
-                    stockFilter === filter ? 'text-[#C2410C]' : 'text-[#64748B]'
-                  }`}
-                >
-                  {filter}
-                </Text>
-              </Pressable>
-            ))}
-          </ScrollView>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Filter stock status: ${
+              stockFilter === 'All' ? 'All statuses' : stockFilter
+            }`}
+            onPress={() => setFilterPickerOpen(true)}
+            className="h-[50px] flex-row items-center justify-between rounded-[12px] border border-[#E2E8F0] bg-white px-3"
+          >
+            <View>
+              <Text className="text-[8px] font-bold uppercase tracking-[0.5px] text-[#94A3B8]">
+                Status
+              </Text>
+              <Text className="mt-0.5 text-[10px] font-semibold text-[#334155]">
+                {stockFilter === 'All' ? 'All statuses' : stockFilter}
+              </Text>
+            </View>
+            <ChevronDown size={16} color="#64748B" />
+          </Pressable>
         </View>
 
         {loadError && hasLoadedInventory.current ? (
@@ -919,6 +917,49 @@ export default function StockDetails({
           </View>
         ) : null}
       </KeyboardAwareScrollView>
+
+      <Modal
+        visible={filterPickerOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setFilterPickerOpen(false)}
+      >
+        <Pressable
+          onPress={() => setFilterPickerOpen(false)}
+          className="flex-1 justify-center bg-[#17191C]/60 px-5"
+        >
+          <Pressable
+            onPress={event => event.stopPropagation()}
+            className="rounded-[18px] bg-white p-4"
+          >
+            <Text className="mb-3 text-[15px] font-black text-[#17191C]">
+              Filter stock status
+            </Text>
+            {visibleFilters.map(filter => (
+              <Pressable
+                key={filter}
+                accessibilityRole="button"
+                accessibilityState={{ selected: stockFilter === filter }}
+                onPress={() => {
+                  setStockFilter(filter);
+                  setFilterPickerOpen(false);
+                }}
+                className="border-b border-[#F1F5F9] py-3"
+              >
+                <Text
+                  className={`text-[13px] ${
+                    stockFilter === filter
+                      ? 'font-bold text-[#C2410C]'
+                      : 'font-medium text-[#334155]'
+                  }`}
+                >
+                  {filter === 'All' ? 'All statuses' : filter}
+                </Text>
+              </Pressable>
+            ))}
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       <Modal
         visible={selectedProduct !== null}
