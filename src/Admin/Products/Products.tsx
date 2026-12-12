@@ -27,6 +27,10 @@ import api, {
 } from '../../api';
 import KeepAliveScreen from '../Navigation/KeepAliveScreen';
 import ProductsDetails from './ProductsDetails';
+import {
+  AdminCatalogSkeleton,
+  AdminSkeletonBlock,
+} from '../Navigation/AdminSkeletons';
 
 export type Product = {
   id: number | string;
@@ -674,12 +678,28 @@ export default function Products({
         ) : null}
 
         {loading ? (
-          <View className="items-center rounded-[18px] border border-[#ECE8DF] bg-white py-12">
-            <ActivityIndicator size="large" color="#F97316" />
-            <Text className="mt-3 text-[12px] text-[#64748B]">
-              Loading products and combos...
-            </Text>
-          </View>
+          viewMode === 'grid' ? (
+            <AdminCatalogSkeleton count={6} />
+          ) : (
+            <View>
+              {[0, 1, 2, 3, 4].map(index => (
+                <View key={index} className="mb-3 rounded-[18px] border border-[#ECE8DF] bg-white p-3">
+                  <View className="flex-row items-center">
+                    <AdminSkeletonBlock width={72} height={72} radius={12} />
+                    <View className="ml-3 flex-1">
+                      <AdminSkeletonBlock width="70%" height={13} />
+                      <View className="mt-2">
+                        <AdminSkeletonBlock width="45%" height={9} />
+                      </View>
+                      <View className="mt-3">
+                        <AdminSkeletonBlock width="38%" height={16} />
+                      </View>
+                    </View>
+                  </View>
+                </View>
+              ))}
+            </View>
+          )
         ) : loadError && products.length === 0 ? (
           <View className="items-center rounded-[18px] border border-[#ECE8DF] bg-white px-5 py-12">
             <Text className="text-center text-[13px] text-[#64748B]">

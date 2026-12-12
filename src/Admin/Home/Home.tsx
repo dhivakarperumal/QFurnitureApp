@@ -23,6 +23,7 @@ import api, {
   API_BASE_URL,
   invalidateApiResponseCache,
 } from '../../api';
+import { AdminListSkeleton, AdminMetricSkeletons, AdminSkeletonBlock } from '../Navigation/AdminSkeletons';
 
 const DASHBOARD_BANNER_ASPECT_RATIO = 2170 / 725; // kept for reference
 
@@ -657,9 +658,15 @@ export default function Home({
                 <Text numberOfLines={2} className="text-[13px] font-bold text-[#17191C]">
                   {stat.label}
                 </Text>
-                <Text className="text-[24px] font-black leading-[29px] text-[#17191C]">
-                  {loading ? '—' : stat.value}
-                </Text>
+                {loading ? (
+                  <View className="mt-1">
+                    <AdminSkeletonBlock width={58} height={24} radius={5} />
+                  </View>
+                ) : (
+                  <Text className="text-[24px] font-black leading-[29px] text-[#17191C]">
+                    {stat.value}
+                  </Text>
+                )}
                 <Text numberOfLines={2} className="text-[10px] text-[#64748B]">
                   {stat.description}
                 </Text>
@@ -781,7 +788,7 @@ export default function Home({
           <Text className="text-[11px] font-bold text-[#A16207]">Top 5</Text>
         </View>
         {loading ? (
-          <ActivityIndicator color="#F97316" />
+          <AdminListSkeleton count={3} />
         ) : topSellingProducts.length > 0 ? (
           topSellingProducts.map((product, index) => (
             <View
@@ -836,7 +843,7 @@ export default function Home({
           </Pressable>
         </View>
         {loading ? (
-          <ActivityIndicator color="#F97316" />
+          <AdminListSkeleton count={3} />
         ) : lowStockProducts.length > 0 ? (
           lowStockProducts.slice(0, 3).map(item => (
             <View
@@ -882,7 +889,7 @@ export default function Home({
           </Pressable>
         </View>
         {loading ? (
-          <ActivityIndicator color="#F97316" />
+          <AdminListSkeleton count={4} />
         ) : recentOrders.length > 0 ? (
           recentOrders.map(order => {
             const customer = order.customer_name || order.customer_email || 'Customer';

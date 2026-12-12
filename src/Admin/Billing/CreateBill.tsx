@@ -32,6 +32,11 @@ import {
   INDIAN_STATES,
   INDIAN_UNION_TERRITORIES,
 } from '../../User/Account/indianStates';
+import {
+  AdminCatalogSkeleton,
+  AdminListSkeleton,
+  AdminSkeletonBlock,
+} from '../Navigation/AdminSkeletons';
 
 type ProductVariant = {
   color?: string;
@@ -979,11 +984,8 @@ export default function CreateBill({
             </View>
 
             {catalogLoading ? (
-              <View className="mb-3 items-center rounded-[16px] bg-white py-10">
-                <ActivityIndicator size="large" color="#F97316" />
-                <Text className="mt-3 text-[10px] text-[#64748B]">
-                  Loading products and combos...
-                </Text>
+              <View className="mb-3">
+                <AdminCatalogSkeleton count={6} />
               </View>
             ) : catalogError ? (
               <View className="mb-3 items-center rounded-[16px] bg-white px-4 py-8">
@@ -1244,7 +1246,9 @@ export default function CreateBill({
                     className="h-[44px] rounded-[10px] border border-[#E2E8F0] px-3 text-[10px] text-[#17191C]"
                   />
                   {usersLoading ? (
-                    <ActivityIndicator className="mt-3" color="#F97316" />
+                    <View className="mt-2">
+                      <AdminListSkeleton count={4} />
+                    </View>
                   ) : usersError ? (
                     <Text className="mt-2 text-[9px] text-[#BE123C]">
                       {usersError}

@@ -40,6 +40,10 @@ import {
   type Order,
   type PrintableOrder,
 } from '../Order/Orders';
+import {
+  AdminListSkeleton,
+  AdminSkeletonBlock,
+} from '../Navigation/AdminSkeletons';
 
 type BillingApiOrder = Order & {
   order_type?: string;
@@ -524,12 +528,21 @@ export default function Billing({
         ) : null}
 
         {loading ? (
-          <View className="items-center rounded-[16px] bg-white py-12">
-            <ActivityIndicator size="large" color="#F97316" />
-            <Text className="mt-3 text-[11px] text-[#64748B]">
-              Loading billing orders...
-            </Text>
-          </View>
+          viewMode === 'cards' ? (
+            <AdminListSkeleton count={5} />
+          ) : (
+            <View className="overflow-hidden rounded-[16px] border border-[#E2E8F0] bg-white">
+              {[0, 1, 2, 3, 4].map(index => (
+                <View key={index} className="flex-row items-center border-b border-[#EDF2F7] px-3 py-4">
+                  <AdminSkeletonBlock width="28%" height={12} />
+                  <View className="ml-3 flex-1">
+                    <AdminSkeletonBlock width="65%" height={10} />
+                  </View>
+                  <AdminSkeletonBlock width={58} height={20} radius={10} />
+                </View>
+              ))}
+            </View>
+          )
         ) : loadError && invoices.length === 0 ? (
           <View className="items-center rounded-[16px] bg-white px-5 py-10">
             <Text className="text-center text-[11px] text-[#BE123C]">

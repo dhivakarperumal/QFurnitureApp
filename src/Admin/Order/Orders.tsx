@@ -22,6 +22,7 @@ import api, {
   API_BASE_URL,
   invalidateApiResponseCache,
 } from '../../api';
+import { AdminListSkeleton, AdminMetricSkeletons, AdminSkeletonBlock } from '../Navigation/AdminSkeletons';
 
 type OrderStatus =
   | 'Order Placed'
@@ -1033,12 +1034,7 @@ export default function Orders({
         )}
 
         {loading ? (
-          <View className="items-center rounded-[18px] border border-[#ECE8DF] bg-white py-12">
-            <ActivityIndicator size="large" color="#17191C" />
-            <Text className="mt-3 text-[12px] font-semibold text-[#94A3B8]">
-              Loading orders...
-            </Text>
-          </View>
+          <AdminListSkeleton count={5} />
         ) : pageOrders.length === 0 ? (
           <View className="items-center rounded-[18px] border border-[#ECE8DF] bg-white py-12">
             <Text className="text-[38px] text-[#CBD5E1]">▤</Text>
