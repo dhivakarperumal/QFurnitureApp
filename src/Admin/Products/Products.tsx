@@ -105,6 +105,7 @@ type ProductsProps = {
 };
 
 const formatRupees = (value: number) => `₹${value.toLocaleString('en-IN')}`;
+const PRODUCTS_PAGE_SIZE = 12;
 
 const styles = StyleSheet.create({
   productImage: {
@@ -341,6 +342,7 @@ export default function Products({
   const [searchTerm, setSearchTerm] = useState('');
   const [status, setStatus] = useState<'All' | Product['status']>('All');
   const [categoryFilter, setCategoryFilter] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
   const [filterPicker, setFilterPicker] = useState<'category' | 'status' | null>(
     null,
   );
@@ -444,6 +446,24 @@ export default function Products({
       return matchesSearch && matchesStatus && matchesCategory;
     });
   }, [products, searchTerm, status, categoryFilter]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, status, categoryFilter]);
+
+  const pageCount = Math.max(
+    1,
+    Math.ceil(filteredProducts.length / PRODUCTS_PAGE_SIZE),
+  );
+  const visiblePage = Math.min(currentPage, pageCount);
+  const paginatedProducts = filteredProducts.slice(
+    (visiblePage - 1) * PRODUCTS_PAGE_SIZE,
+    visiblePage * PRODUCTS_PAGE_SIZE,
+  );
+
+  useEffect(() => {
+    if (currentPage > pageCount) setCurrentPage(pageCount);
+  }, [currentPage, pageCount]);
 
   const categories = useMemo(
     () =>
@@ -729,8 +749,9 @@ export default function Products({
             </Text>
           </View>
         ) : (
-          <View className="flex-row flex-wrap justify-between">
-            {filteredProducts.map(product => (
+          <>
+            <View className="flex-row flex-wrap justify-between">
+            {paginatedProducts.map(product => (
               <View
                 key={`${product.itemType}-${product.id}`}
                 className="mb-4 w-[48%] overflow-hidden rounded-[18px] border border-[#ECE8DF] bg-white shadow-sm elevation-[2]"
@@ -845,6 +866,36 @@ export default function Products({
               </View>
             ))}
           </View>
+            {filteredProducts.length > PRODUCTS_PAGE_SIZE ? (
+              <View className="mb-4 mt-1 flex-row items-center justify-between rounded-[14px] border border-[#ECE8DF] bg-white px-3 py-2.5">
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Previous products page"
+                  disabled={visiblePage === 1}
+                  onPress={() => setCurrentPage(page => Math.max(1, page - 1))}
+                  className="rounded-[9px] border border-[#E2E8F0] px-3 py-2 disabled:opacity-40">
+                  <Text className="text-[10px] font-bold text-[#475569]">
+                    Previous
+                  </Text>
+                </Pressable>
+                <Text className="text-[10px] font-semibold text-[#64748B]">
+                  Page {visiblePage} of {pageCount}
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Next products page"
+                  disabled={visiblePage >= pageCount}
+                  onPress={() =>
+                    setCurrentPage(page => Math.min(pageCount, page + 1))
+                  }
+                  className="rounded-[9px] border border-[#E2E8F0] px-3 py-2 disabled:opacity-40">
+                  <Text className="text-[10px] font-bold text-[#475569]">
+                    Next
+                  </Text>
+                </Pressable>
+              </View>
+            ) : null}
+          </>
         )}
       </KeyboardAwareScrollView>
 
