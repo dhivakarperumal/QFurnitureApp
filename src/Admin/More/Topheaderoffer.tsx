@@ -37,6 +37,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import api, { invalidateApiResponseCache } from '../../api';
 import TopHeader from '../Navigation/TopHeader';
+import { AdminListSkeleton } from '../Navigation/AdminSkeletons';
 
 type Offer = {
   id: number | string;
@@ -424,10 +425,7 @@ export default function Topheaderoffer({ onBackPress }: Props) {
         </View>
 
         {loading ? (
-          <View className="items-center rounded-[14px] bg-white py-10">
-            <ActivityIndicator color="#F97316" />
-            <Text className="mt-2 text-[11px] text-[#64748B]">Loading offers...</Text>
-          </View>
+          <AdminListSkeleton count={5} />
         ) : loadError ? (
           <View className="rounded-[14px] border border-[#FECACA] bg-[#FEF2F2] p-4">
             <Text className="text-[11px] text-[#B91C1C]">{loadError}</Text>

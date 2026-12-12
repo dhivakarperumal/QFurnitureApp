@@ -33,6 +33,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import api, { invalidateApiResponseCache } from '../../api';
 import TopHeader from '../Navigation/TopHeader';
+import { AdminListSkeleton, AdminSkeletonBlock } from '../Navigation/AdminSkeletons';
 
 type CouponScope =
   | 'all'
@@ -641,10 +642,7 @@ export default function Coupens({ onBackPress }: Props) {
     <View className="mb-3 rounded-[14px] border border-[#FCE6D7] bg-[#FFF7ED] p-3">
       {optionsLoading ? (
         <View className="flex-row items-center">
-          <ActivityIndicator size="small" color="#F97316" />
-          <Text className="ml-2 text-[10px] text-[#64748B]">
-            Loading options...
-          </Text>
+          <AdminSkeletonBlock width="55%" height={28} radius={8} />
         </View>
       ) : optionsError ? (
         <View>
@@ -791,12 +789,7 @@ export default function Coupens({ onBackPress }: Props) {
         </View>
 
         {loading ? (
-          <View className="items-center rounded-[14px] bg-white py-10">
-            <ActivityIndicator color="#F97316" />
-            <Text className="mt-2 text-[11px] text-[#64748B]">
-              Loading coupons...
-            </Text>
-          </View>
+          <AdminListSkeleton count={5} />
         ) : loadError ? (
           <View className="rounded-[14px] border border-[#FECACA] bg-[#FEF2F2] p-4">
             <Text className="text-[11px] text-[#B91C1C]">{loadError}</Text>

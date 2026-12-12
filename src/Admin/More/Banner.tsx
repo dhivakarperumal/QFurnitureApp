@@ -38,6 +38,7 @@ import api, {
   invalidateApiResponseCache,
 } from '../../api';
 import TopHeader from '../Navigation/TopHeader';
+import { AdminListSkeleton, AdminSkeletonBlock } from '../Navigation/AdminSkeletons';
 
 type Offer = {
   id: number | string;
@@ -558,11 +559,11 @@ export default function BannerScreen({ onBackPress }: Props) {
         </View>
 
         {loading ? (
-          <View className="items-center rounded-[16px] bg-white py-10">
-            <ActivityIndicator color="#F97316" />
-            <Text className="mt-2 text-[11px] text-[#64748B]">
-              Loading offers and banners...
-            </Text>
+          <View>
+            <AdminSkeletonBlock width="32%" height={14} radius={5} />
+            <View className="mt-3">
+              <AdminListSkeleton count={4} />
+            </View>
           </View>
         ) : (
           <>
