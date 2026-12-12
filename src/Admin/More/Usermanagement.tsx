@@ -32,6 +32,10 @@ import api, {
   invalidateApiResponseCache,
 } from '../../api';
 import TopHeader from '../Navigation/TopHeader';
+import {
+  AdminListSkeleton,
+  AdminSkeletonBlock,
+} from '../Navigation/AdminSkeletons';
 
 type UserRecord = {
   id: number | string;
@@ -276,9 +280,15 @@ export default function Usermanagement({
                     >
                       {stat.label}
                     </Text>
-                    <Text className="text-[23px] font-black text-[#17191C]">
-                      {loading ? '—' : stat.value}
-                    </Text>
+                    {loading ? (
+                      <View className="mt-1">
+                        <AdminSkeletonBlock width={54} height={23} radius={5} />
+                      </View>
+                    ) : (
+                      <Text className="text-[23px] font-black text-[#17191C]">
+                        {stat.value}
+                      </Text>
+                    )}
                     <Text
                       numberOfLines={2}
                       className="text-[9px] text-[#64748B]"
@@ -367,12 +377,7 @@ export default function Usermanagement({
         ) : null}
 
         {loading ? (
-          <View className="items-center rounded-[16px] bg-white py-10">
-            <ActivityIndicator size="large" color="#F97316" />
-            <Text className="mt-3 text-[12px] text-[#64748B]">
-              Loading accounts...
-            </Text>
-          </View>
+          <AdminListSkeleton count={6} />
         ) : loadError && users.length === 0 ? (
           <View className="items-center rounded-[16px] bg-white px-5 py-8">
             <Text className="mb-4 text-center text-[12px] text-[#B91C1C]">

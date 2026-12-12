@@ -40,6 +40,10 @@ import api, {
   invalidateApiResponseCache,
 } from '../../api';
 import TopHeader from '../Navigation/TopHeader';
+import {
+  AdminListSkeleton,
+  AdminSkeletonBlock,
+} from '../Navigation/AdminSkeletons';
 
 type ProfileUser = {
   id?: number | string;
@@ -615,11 +619,34 @@ export default function Profile({
         }}
       >
         {loading ? (
-          <View className="items-center rounded-[20px] bg-white py-12">
-            <ActivityIndicator size="large" color="#F97316" />
-            <Text className="mt-3 text-[11px] text-[#64748B]">
-              Loading your profile...
-            </Text>
+          <View
+            className="overflow-hidden rounded-[22px] border border-[#FCE6D7] bg-white p-5"
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
+            <View className="items-center border-b border-[#F1F5F9] pb-5">
+              <AdminSkeletonBlock width={104} height={104} radius={52} />
+              <View className="mt-4">
+                <AdminSkeletonBlock width={150} height={18} />
+              </View>
+              <View className="mt-2">
+                <AdminSkeletonBlock width={120} height={9} />
+              </View>
+            </View>
+            <View className="pt-5">
+              <AdminSkeletonBlock width="35%" height={12} />
+              {[0, 1, 2].map(index => (
+                <View key={index} className="mt-3">
+                  <AdminSkeletonBlock width="42%" height={9} />
+                  <View className="mt-2">
+                    <AdminSkeletonBlock
+                      width={index === 1 ? '70%' : '82%'}
+                      height={12}
+                    />
+                  </View>
+                </View>
+              ))}
+            </View>
           </View>
         ) : loadError && !profile ? (
           <View className="items-center rounded-[20px] bg-white px-5 py-10">

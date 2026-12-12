@@ -26,6 +26,7 @@ import api, {
   invalidateApiResponseCache,
 } from '../../api';
 import TopHeader from '../Navigation/TopHeader';
+import { AdminCatalogSkeleton } from '../Navigation/AdminSkeletons';
 
 type Category = {
   id: number | string;
@@ -287,9 +288,7 @@ export default function Categery({
           ) : null}
 
           {loading ? (
-            <View className="items-center py-10">
-              <ActivityIndicator size="large" color="#F97316" />
-            </View>
+            <AdminCatalogSkeleton count={6} />
           ) : loadError && categories.length === 0 ? (
             <View className="items-center rounded-[16px] bg-white px-5 py-8">
               <Text className="mb-4 text-center text-[13px] text-[#B91C1C]">

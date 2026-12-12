@@ -33,6 +33,10 @@ import api, {
   invalidateApiResponseCache,
 } from '../../api';
 import TopHeader from '../Navigation/TopHeader';
+import {
+  AdminListSkeleton,
+  AdminSkeletonBlock,
+} from '../Navigation/AdminSkeletons';
 
 type StockVariant = {
   color?: string;
@@ -640,7 +644,7 @@ export default function StockDetails({
             </Text>
           </View>
           {loadingSetting ? (
-            <ActivityIndicator size="small" color="#F97316" />
+            <AdminSkeletonBlock width={38} height={22} radius={11} />
           ) : (
             <View className="items-end">
               <Text className="mb-1 text-[9px] font-semibold text-[#64748B]">
@@ -687,9 +691,15 @@ export default function StockDetails({
                     >
                       {stat.label}
                     </Text>
-                    <Text className="text-[23px] font-black text-[#17191C]">
-                      {loading ? '—' : stat.value}
-                    </Text>
+                    {loading ? (
+                      <View className="mt-1">
+                        <AdminSkeletonBlock width={54} height={23} radius={5} />
+                      </View>
+                    ) : (
+                      <Text className="text-[23px] font-black text-[#17191C]">
+                        {stat.value}
+                      </Text>
+                    )}
                     <Text className="text-[9px] text-[#64748B]">
                       Inventory summary
                     </Text>
@@ -761,12 +771,7 @@ export default function StockDetails({
         ) : null}
 
         {loading ? (
-          <View className="items-center rounded-[15px] bg-white py-10">
-            <ActivityIndicator size="large" color="#F97316" />
-            <Text className="mt-3 text-[11px] text-[#64748B]">
-              Loading stock details...
-            </Text>
-          </View>
+          <AdminListSkeleton count={6} />
         ) : loadError && !hasLoadedInventory.current ? (
           <View className="items-center rounded-[15px] bg-white px-5 py-8">
             <Text className="mb-4 text-center text-[11px] text-[#B91C1C]">
@@ -989,11 +994,30 @@ export default function StockDetails({
                 contentContainerStyle={stockSheetStyles.scrollContent}
               >
                 {loadingDetail ? (
-                  <View className="items-center py-10">
-                    <ActivityIndicator size="large" color="#F97316" />
-                    <Text className="mt-3 text-[10px] text-[#64748B]">
-                      Loading variants...
-                    </Text>
+                  <View
+                    className="py-2"
+                    accessibilityElementsHidden
+                    importantForAccessibility="no-hide-descendants"
+                  >
+                    {[0, 1, 2].map(index => (
+                      <View
+                        key={index}
+                        className="mb-3 rounded-[12px] border border-[#EDF2F4] bg-white p-3"
+                      >
+                        <AdminSkeletonBlock width="55%" height={12} />
+                        <View className="mt-3 flex-row">
+                          {[0, 1, 2].map(sizeIndex => (
+                            <View key={sizeIndex} className="mr-2">
+                              <AdminSkeletonBlock
+                                width={72}
+                                height={38}
+                                radius={8}
+                              />
+                            </View>
+                          ))}
+                        </View>
+                      </View>
+                    ))}
                   </View>
                 ) : selectedProduct && hasVariantStock(editedVariants) ? (
                   <View>
