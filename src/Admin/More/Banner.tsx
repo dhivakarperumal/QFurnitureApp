@@ -539,7 +539,7 @@ export default function BannerScreen({ onBackPress }: Props) {
             colors={['#F97316']}
           />
         }
-        contentContainerClassName="px-4 pb-[130px]"
+        contentContainerClassName="px-4 pb-[255px]"
         style={{ paddingTop: insets.top + 76 }}>
         <View className="mb-4 flex-row flex-wrap justify-between">
           <AdminStatCard label="Offers" value={offers.length} description="Active promotions" icon={Tag} color="#C2410C" />
