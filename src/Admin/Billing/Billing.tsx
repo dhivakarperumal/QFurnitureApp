@@ -43,6 +43,7 @@ import {
 import {
   AdminListSkeleton,
   AdminSkeletonBlock,
+  AdminStatCard,
 } from '../Navigation/AdminSkeletons';
 
 type BillingApiOrder = Order & {
@@ -327,11 +328,7 @@ export default function Billing({
         contentContainerClassName="px-4 pb-[150px]"
         style={{ paddingTop: insets.top + 84 }}
       >
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          className="mb-3"
-        >
+        <View className="mb-3 flex-row flex-wrap justify-between">
           {[
             {
               label: 'Total amount',
@@ -361,52 +358,26 @@ export default function Billing({
               icon: ShoppingBag,
             },
           ].map(stat => {
-            const StatIcon = stat.icon;
             return (
-              <View
+              <AdminStatCard
                 key={stat.label}
-                className="relative mr-3 h-[118px] w-[190px] justify-center overflow-hidden rounded-[16px] border bg-white pl-3 pr-2 shadow-sm elevation-[3]"
-                style={{ borderColor: stat.borderColor }}
-              >
-                <View
-                  className="absolute left-0 top-[16px] h-[86px] w-[4px] rounded-r-full"
-                  style={{ backgroundColor: stat.color }}
-                />
-                <View className="absolute bottom-1 right-1">
-                  <StatIcon size={48} color={stat.watermarkColor} />
-                </View>
-                <View className="flex-row items-center">
-                  <View
-                    className="h-[48px] w-[48px] items-center justify-center rounded-[12px] shadow-sm elevation-[3]"
-                    style={{ backgroundColor: stat.color }}
-                  >
-                    <StatIcon size={23} color="#FFFFFF" />
-                  </View>
-                  <View className="ml-3 flex-1">
-                    <Text
-                      numberOfLines={2}
-                      className="text-[13px] font-bold text-[#17191C]"
-                    >
-                      {stat.label}
-                    </Text>
-                    <Text
-                      numberOfLines={1}
-                      className="text-[20px] font-black leading-[25px] text-[#17191C]"
-                    >
-                      {loading ? '—' : stat.value}
-                    </Text>
-                    <Text
-                      numberOfLines={2}
-                      className="text-[10px] text-[#64748B]"
-                    >
-                      {stat.detail}
-                    </Text>
-                  </View>
-                </View>
-              </View>
+                label={stat.label}
+                value={
+                  loading ? (
+                    <View className="mt-1">
+                      <AdminSkeletonBlock width={58} height={24} radius={5} />
+                    </View>
+                  ) : stat.value
+                }
+                description={stat.detail}
+                icon={stat.icon}
+                color={stat.color}
+                borderColor={stat.borderColor}
+                watermarkColor={stat.watermarkColor}
+              />
             );
           })}
-        </ScrollView>
+        </View>
 
         <View className="mb-3 rounded-[16px] border border-[#E2E8F0] bg-white p-3">
           <View className="mb-3 h-[44px] flex-row items-center rounded-[11px] bg-[#F8FAFC] px-3">

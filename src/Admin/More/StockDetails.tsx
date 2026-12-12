@@ -36,6 +36,7 @@ import TopHeader from '../Navigation/TopHeader';
 import {
   AdminListSkeleton,
   AdminSkeletonBlock,
+  AdminStatCard,
 } from '../Navigation/AdminSkeletons';
 
 type StockVariant = {
@@ -661,54 +662,27 @@ export default function StockDetails({
           )}
         </View>
 
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          className="mb-3"
-        >
+        <View className="mb-3 flex-row flex-wrap justify-between">
           {currentStats.map(stat => {
-            const StatIcon = stat.icon;
             return (
-              <View
+              <AdminStatCard
                 key={stat.label}
-                className="relative mr-3 h-[112px] w-[178px] justify-center overflow-hidden rounded-[15px] border border-[#FCE6D7] bg-white pl-3 pr-2 shadow-sm elevation-[2]"
-              >
-                <View
-                  className="absolute left-0 top-[14px] h-[82px] w-[4px] rounded-r-full"
-                  style={{ backgroundColor: stat.color }}
-                />
-                <View className="flex-row items-center">
-                  <View
-                    className="h-[42px] w-[42px] items-center justify-center rounded-[12px]"
-                    style={{ backgroundColor: stat.color }}
-                  >
-                    <StatIcon size={20} color="#FFFFFF" />
-                  </View>
-                  <View className="ml-3 flex-1">
-                    <Text
-                      numberOfLines={1}
-                      className="text-[10px] font-bold text-[#17191C]"
-                    >
-                      {stat.label}
-                    </Text>
-                    {loading ? (
-                      <View className="mt-1">
-                        <AdminSkeletonBlock width={54} height={23} radius={5} />
-                      </View>
-                    ) : (
-                      <Text className="text-[23px] font-black text-[#17191C]">
-                        {stat.value}
-                      </Text>
-                    )}
-                    <Text className="text-[9px] text-[#64748B]">
-                      Inventory summary
-                    </Text>
-                  </View>
-                </View>
-              </View>
+                label={stat.label}
+                value={
+                  loading ? (
+                    <View className="mt-1">
+                      <AdminSkeletonBlock width={54} height={24} radius={5} />
+                    </View>
+                  ) : stat.value
+                }
+                description="Inventory summary"
+                icon={stat.icon}
+                color={stat.color}
+                borderColor="#FCE6D7"
+              />
             );
           })}
-        </ScrollView>
+        </View>
 
         <View className="mb-3 rounded-[15px] border border-[#E2E8F0] bg-white p-3">
           <View className="mb-3 h-[44px] flex-row items-center rounded-[11px] bg-[#F8FAFC] px-3">
