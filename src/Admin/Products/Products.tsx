@@ -99,6 +99,7 @@ type CatalogResponse = {
 
 type ProductsProps = {
   onActionPress?: (label: string) => void;
+  refreshKey?: number;
   onDetailsVisibilityChange?: (visible: boolean) => void;
   onScrollVisibilityChange?: (visible: boolean) => void;
   /** Called by the parent's hardware back handler; return true if consumed. */
@@ -331,6 +332,7 @@ function ComboItemPreview({
 
 export default function Products({
   onActionPress,
+  refreshKey = 0,
   onDetailsVisibilityChange,
   onScrollVisibilityChange,
   onHardwareBackRef,
@@ -344,6 +346,7 @@ export default function Products({
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const previousRefreshKey = useRef(refreshKey);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [productDetailsVisible, setProductDetailsVisible] = useState(false);
@@ -419,6 +422,12 @@ export default function Products({
   useEffect(() => {
     fetchProducts();
   }, [fetchProducts]);
+
+  useEffect(() => {
+    if (previousRefreshKey.current === refreshKey) return;
+    previousRefreshKey.current = refreshKey;
+    fetchProducts(true);
+  }, [fetchProducts, refreshKey]);
 
   const filteredProducts = useMemo(() => {
     const search = searchTerm.trim().toLowerCase();

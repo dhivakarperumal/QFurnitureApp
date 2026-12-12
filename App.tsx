@@ -9,10 +9,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   BackHandler,
+  Modal,
+  Pressable,
   StatusBar,
+  Text,
   useColorScheme,
   View,
 } from 'react-native';
+import { FileText, LayoutGrid, Package } from 'lucide-react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Bottombar from './src/Admin/Navigation/Bottombar';
@@ -20,6 +24,7 @@ import TopHeader from './src/Admin/Navigation/TopHeader';
 import type { DrawerDestination } from './src/Admin/Navigation/TopHeader';
 import Home from './src/Admin/Home/Home';
 import Products from './src/Admin/Products/Products';
+import AddProduct from './src/Admin/Products/AddProduct';
 import Billing from './src/Admin/Billing/Billing';
 import CreateBill from './src/Admin/Billing/CreateBill';
 import Orders from './src/Admin/Order/Orders';
@@ -72,6 +77,11 @@ function AppContent() {
   const [authScreen, setAuthScreen] = useState<'login' | 'register'>('login');
   const [profileOpen, setProfileOpen] = useState(false);
   const [billingOpen, setBillingOpen] = useState(false);
+  const [fabActionsOpen, setFabActionsOpen] = useState(false);
+  const [addProductOpen, setAddProductOpen] = useState(false);
+  const [addProductRequestId, setAddProductRequestId] = useState(0);
+  const [productsRefreshKey, setProductsRefreshKey] = useState(0);
+  const [addCategoryRequestId, setAddCategoryRequestId] = useState(0);
   const [drawerScreen, setDrawerScreen] = useState<
     'customers' | 'reports' | 'offers' | 'settings' | null
   >(null);
@@ -103,6 +113,7 @@ function AppContent() {
     profileOpen,
     billingOpen,
     createBillOpen,
+    addProductOpen,
     productDetailsOpen,
     moreDetailsOpen,
     selectedOrder,
@@ -291,6 +302,11 @@ function AppContent() {
     if (!authenticated || showWelcome) return;
 
     const onBackPress = () => {
+      if (addProductOpen) {
+        setAddProductOpen(false);
+        return true;
+      }
+
       // Step 1: Close order details → back to Orders list
       if (selectedOrder !== null) {
         setSelectedOrder(null);
@@ -365,6 +381,7 @@ function AppContent() {
     return () => subscription.remove();
   }, [
     authenticated,
+    addProductOpen,
     selectedOrder,
     createBillOpen,
     billingOpen,
@@ -420,12 +437,17 @@ function AppContent() {
   }
 
   const tabsVisible =
-    !profileOpen && !billingOpen && selectedOrder === null && drawerScreen === null;
+    !profileOpen &&
+    !billingOpen &&
+    !addProductOpen &&
+    selectedOrder === null &&
+    drawerScreen === null;
 
   return (
     <View className="flex-1 bg-white">
       {!profileOpen &&
       !createBillOpen &&
+      !addProductOpen &&
       !productDetailsOpen &&
       !moreDetailsOpen &&
       !selectedOrder &&
@@ -486,10 +508,23 @@ function AppContent() {
       </KeepAliveScreen>
       <KeepAliveScreen active={tabsVisible && activeItem === 'Products'}>
         <Products
+          refreshKey={productsRefreshKey}
           onScrollVisibilityChange={setBottomBarVisible}
           onActionPress={action => console.log(action)}
           onDetailsVisibilityChange={setProductDetailsOpen}
           onHardwareBackRef={productsBackRef}
+        />
+      </KeepAliveScreen>
+      <KeepAliveScreen active={addProductOpen}>
+        <AddProduct
+          key={addProductRequestId}
+          onBackPress={() => setAddProductOpen(false)}
+          onProductCreated={() => {
+            setProductsRefreshKey(key => key + 1);
+            setAddProductOpen(false);
+            setActiveItem('Products');
+            setActiveDrawerItem('Products');
+          }}
         />
       </KeepAliveScreen>
       <KeepAliveScreen active={tabsVisible && activeItem === 'Orders'}>
@@ -515,6 +550,7 @@ function AppContent() {
           onDetailsVisibilityChange={setMoreDetailsOpen}
           initialScreen={moreInitialScreen}
           screenRequestId={moreScreenRequestId}
+          addCategoryRequestId={addCategoryRequestId}
           onHardwareBackRef={moreBackRef}
         />
       </KeepAliveScreen>
@@ -551,21 +587,115 @@ function AppContent() {
             setMoreScreenRequestId(requestId => requestId + 1);
           }
         }}
-        onAddPress={() => {
-          setBillingOpen(true);
-          setCreateBillOpen(true);
-        }}
+        onAddPress={() => setFabActionsOpen(true)}
         badgeCount={5}
         visible={
           bottomBarVisible &&
           drawerScreen === null &&
           !profileOpen &&
           !createBillOpen &&
+          !addProductOpen &&
           !productDetailsOpen &&
           !moreDetailsOpen &&
           !selectedOrder
         }
       />
+      <Modal
+        visible={fabActionsOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setFabActionsOpen(false)}>
+        <View className="flex-1 justify-end bg-black/40">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Close add actions"
+            onPress={() => setFabActionsOpen(false)}
+            className="absolute inset-0"
+          />
+          <View className="mx-4 mb-8 rounded-[22px] border border-[#FCE6D7] bg-white p-4 shadow-lg">
+            <View className="mb-3 flex-row items-center justify-between">
+              <View>
+                <Text className="text-[16px] font-black text-[#17191C]">
+                  Quick actions
+                </Text>
+                <Text className="mt-1 text-[10px] text-[#64748B]">
+                  Choose what you want to add
+                </Text>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Close quick actions"
+                onPress={() => setFabActionsOpen(false)}
+                className="rounded-full bg-[#F1F5F9] px-3 py-2">
+                <Text className="text-[12px] font-bold text-[#475569]">×</Text>
+              </Pressable>
+            </View>
+            {[
+              {
+                label: 'Add Product',
+                description: 'Create a product listing',
+                Icon: Package,
+                action: () => {
+                  setBillingOpen(false);
+                  setCreateBillOpen(false);
+                  setDrawerScreen(null);
+                  setActiveItem('Products');
+                  setActiveDrawerItem('Products');
+                  setAddProductRequestId(id => id + 1);
+                  setAddProductOpen(true);
+                  setFabActionsOpen(false);
+                },
+              },
+              {
+                label: 'Add Category',
+                description: 'Create a furniture category',
+                Icon: LayoutGrid,
+                action: () => {
+                  setProfileOpen(false);
+                  setBillingOpen(false);
+                  setCreateBillOpen(false);
+                  setDrawerScreen(null);
+                  setActiveItem('More');
+                  setActiveDrawerItem(null);
+                  setMoreInitialScreen('categories');
+                  setMoreScreenRequestId(id => id + 1);
+                  setAddCategoryRequestId(id => id + 1);
+                  setFabActionsOpen(false);
+                },
+              },
+              {
+                label: 'Create Bill',
+                description: 'Start a shop order invoice',
+                Icon: FileText,
+                action: () => {
+                  setBillingOpen(true);
+                  setCreateBillOpen(true);
+                  setFabActionsOpen(false);
+                },
+              },
+            ].map(({ label, description, Icon, action }) => (
+              <Pressable
+                key={label}
+                accessibilityRole="button"
+                accessibilityLabel={label}
+                onPress={action}
+                className="mb-2 flex-row items-center rounded-[14px] border border-[#ECE8E2] bg-white p-3">
+                <View className="h-[42px] w-[42px] items-center justify-center rounded-[12px] bg-[#FFF1D6]">
+                  <Icon size={20} color="#C2410C" />
+                </View>
+                <View className="ml-3 flex-1">
+                  <Text className="text-[12px] font-black text-[#17191C]">
+                    {label}
+                  </Text>
+                  <Text className="mt-1 text-[10px] text-[#64748B]">
+                    {description}
+                  </Text>
+                </View>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }

@@ -34,6 +34,7 @@ type MoreProps = {
   onDetailsVisibilityChange?: (visible: boolean) => void;
   initialScreen?: 'menu' | 'categories' | 'users' | 'stock' | 'offers';
   screenRequestId?: number;
+  addCategoryRequestId?: number;
   /** Called by the parent's hardware back handler; return true if consumed. */
   onHardwareBackRef?: React.MutableRefObject<(() => boolean) | null>;
 };
@@ -43,6 +44,7 @@ export default function More({
   onDetailsVisibilityChange,
   initialScreen,
   screenRequestId = 0,
+  addCategoryRequestId = 0,
   onHardwareBackRef,
 }: MoreProps) {
   const insets = useSafeAreaInsets();
@@ -528,6 +530,7 @@ export default function More({
         <Categery
           onScrollVisibilityChange={onScrollVisibilityChange}
           onBackPress={closeCategories}
+          addCategoryRequestId={addCategoryRequestId}
         />
       </KeepAliveScreen>
       <KeepAliveScreen active={usersOpen}>

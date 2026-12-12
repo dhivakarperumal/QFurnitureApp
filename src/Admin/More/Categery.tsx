@@ -41,6 +41,7 @@ type Category = {
 type CategeryProps = {
   onScrollVisibilityChange?: (visible: boolean) => void;
   onBackPress?: () => void;
+  addCategoryRequestId?: number;
 };
 
 const resolveImageUri = (path?: string) => {
@@ -53,6 +54,7 @@ const resolveImageUri = (path?: string) => {
 export default function Categery({
   onScrollVisibilityChange,
   onBackPress,
+  addCategoryRequestId = 0,
 }: CategeryProps) {
   const insets = useSafeAreaInsets();
   const showAdminAlert = useAdminAlert();
@@ -117,7 +119,7 @@ export default function Categery({
     );
   }, [categories, search]);
 
-  const openCategoryForm = (category?: Category) => {
+  const openCategoryForm = useCallback((category?: Category) => {
     setEditingCategory(category ?? null);
     setCategoryForm({
       catId:
@@ -134,7 +136,11 @@ export default function Categery({
       description: category?.description ?? '',
       subcategories: category?.subcategory?.join(', ') ?? '',
     });
-  };
+  }, [categories]);
+
+  useEffect(() => {
+    if (addCategoryRequestId > 0 && !loading) openCategoryForm();
+  }, [addCategoryRequestId, loading, openCategoryForm]);
 
   const saveCategory = async () => {
     const name = categoryForm.name.trim();
