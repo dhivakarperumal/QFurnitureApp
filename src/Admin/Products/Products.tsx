@@ -31,6 +31,7 @@ import {
   AdminCatalogSkeleton,
   AdminSkeletonBlock,
 } from '../Navigation/AdminSkeletons';
+import { Plus } from 'lucide-react-native';
 
 export type Product = {
   id: number | string;
@@ -99,6 +100,7 @@ type CatalogResponse = {
 
 type ProductsProps = {
   onActionPress?: (label: string) => void;
+  onAddProductPress?: () => void;
   refreshKey?: number;
   onDetailsVisibilityChange?: (visible: boolean) => void;
   onScrollVisibilityChange?: (visible: boolean) => void;
@@ -332,6 +334,7 @@ function ComboItemPreview({
 
 export default function Products({
   onActionPress,
+  onAddProductPress,
   refreshKey = 0,
   onDetailsVisibilityChange,
   onScrollVisibilityChange,
@@ -1070,6 +1073,24 @@ export default function Products({
       </Modal>
         </View>
       </KeepAliveScreen>
+      {!productDetailsVisible && onAddProductPress ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Add product"
+          onPress={onAddProductPress}
+          className="absolute h-[58px] w-[58px] items-center justify-center rounded-full bg-[#C2410C]"
+          style={{
+            right: 20,
+            bottom: Math.max(insets.bottom, 8) + 84,
+            elevation: 8,
+            shadowColor: '#7C2D12',
+            shadowOffset: { width: 0, height: 4 },
+            shadowOpacity: 0.25,
+            shadowRadius: 6,
+          }}>
+          <Plus size={27} color="#FFFFFF" strokeWidth={2.8} />
+        </Pressable>
+      ) : null}
       <KeepAliveScreen active={productDetailsVisible}>
         {selectedProduct ? (
           <ProductsDetails

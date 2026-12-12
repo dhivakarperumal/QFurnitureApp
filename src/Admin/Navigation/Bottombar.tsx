@@ -268,7 +268,7 @@ export default function Bottombar({
           style={[styles.fabContainer, { left: cx - 33 }]}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Add Action"
+            accessibilityLabel="Create Bill"
             onPress={onAddPress}
             style={({ pressed }) => [
               styles.fabButton,
